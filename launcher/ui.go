@@ -284,14 +284,14 @@ type UI struct {
 	w, h int32
 
 	// ввод
-	nick    []rune
-	ramMB   int
-	repoBuf []rune
-	focus   string
-	mouseX  int32
-	mouseY  int32
-	hover   string
-	anims   map[string]float32
+	nick        []rune
+	ramMB       int
+	repoBuf     []rune
+	focus       string
+	mouseX      int32
+	mouseY      int32
+	hover       string
+	anims       map[string]float32
 	draggingRAM bool
 
 	// экраны и анимации
@@ -358,15 +358,15 @@ type UI struct {
 
 	zones []zone
 
-	fontBrand   uintptr
-	fontHero    uintptr
-	fontTitle   uintptr
-	fontSub     uintptr
-	fontLabel   uintptr
-	fontValue   uintptr
-	fontBtn     uintptr
-	fontBtnSm   uintptr
-	fontLog     uintptr
+	fontBrand uintptr
+	fontHero  uintptr
+	fontTitle uintptr
+	fontSub   uintptr
+	fontLabel uintptr
+	fontValue uintptr
+	fontBtn   uintptr
+	fontBtnSm uintptr
+	fontLog   uintptr
 }
 
 var currentUI *UI
@@ -585,7 +585,9 @@ func runUI(cfg *Config, eng *Engine) {
 	pShowWindow.Call(hwnd, swShowMaximized)
 	pUpdateWindow.Call(hwnd)
 	pSetTimer.Call(hwnd, 1, 33, 0)
-
+	if strings.TrimSpace(cfg.Repo) != "" {
+		go u.startUpdateCheck(true)
+	}
 
 	var m msg
 	for {

@@ -26,8 +26,9 @@ func clampI32(v, lo, hi int32) int32 {
 }
 
 func (u *UI) updAvailState() bool {
-	// раздел обновлений отключён
-	return false
+	u.updMu.Lock()
+	defer u.updMu.Unlock()
+	return u.updAvail
 }
 
 // licForever — активна бессрочная лицензия (ключ free).
@@ -139,7 +140,7 @@ func navItemY(i int) int32 { return int32(headerH+26) + int32(i)*58 }
 func (u *UI) buildZones() {
 	l := u.layout()
 	u.zones = u.zones[:0]
-	u.zones = append(u.zones, zone{rect{12, navItemY(3) + 8, sidebarW - 12, navItemY(3) + 50}, "telegram"})
+	u.zones = append(u.zones, zone{rect{12, navItemY(4) + 8, sidebarW - 12, navItemY(4) + 50}, "telegram"})
 	if l.updateBtn.right > 0 && u.updAvailState() {
 		u.zones = append(u.zones, zone{l.updateBtn, "updateBanner"})
 	}
@@ -147,7 +148,7 @@ func (u *UI) buildZones() {
 		u.zones = append(u.zones, zone{l.licPill, "licensePill"})
 	}
 	if u.licensed && u.screen != scrActivation {
-		for i, id := range []string{"navMain", "navMods", "navSettings"} {
+		for i, id := range []string{"navMain", "navMods", "navUpdates", "navSettings"} {
 			y := navItemY(i)
 			u.zones = append(u.zones, zone{rect{12, y, sidebarW - 12, y + 50}, id})
 		}
@@ -160,7 +161,7 @@ func (u *UI) buildZones() {
 			zone{l.stopBtn, "stopGame"})
 	case scrSettings:
 		u.zones = append(u.zones, zone{l.nickField, "nick"}, zone{l.ramZone, "ram"}, zone{l.unlink, "unlink"},
-			zone{l.gamedir, "gamedir"}, zone{l.modsdir, "modsdir"})
+			zone{l.gamedir, "gamedir"}, zone{l.modsdir, "modsdir"}, zone{l.repoField, "repoField"}, zone{l.checkUpd, "checkUpd"})
 		if u.updAvailState() {
 			u.zones = append(u.zones, zone{l.applyUpd, "applyUpd"})
 		}
@@ -176,6 +177,8 @@ func (u *UI) buildZones() {
 			}
 			u.zones = append(u.zones, zone{rect{l.catList.left, y, l.catList.right - 14, y + l.rowH}, "mod:" + strconv.Itoa(i)})
 		}
+	case scrUpdates:
+		u.zones = append(u.zones, zone{l.updRefresh, "updRefresh"})
 	}
 }
 
@@ -200,6 +203,8 @@ func (u *UI) draw(hdc uintptr, w, h int32) {
 		u.drawSettings(hdc, w, h)
 	case scrMods:
 		u.drawCatalog(hdc, w, h)
+	case scrUpdates:
+		u.drawUpdates(hdc, w, h)
 	default:
 		u.drawMain(hdc, w, h)
 	}
@@ -297,6 +302,7 @@ func (u *UI) drawSidebar(hdc uintptr, w, h int32) {
 	}{
 		{"navMain", "Главная", "⌂", scrMain},
 		{"navMods", "Каталог модов", "▦", scrMods},
+		{"navUpdates", "Обновления", "↻", scrUpdates},
 		{"navSettings", "Настройки", "⚙", scrSettings},
 	}
 	for i, it := range items {
@@ -322,7 +328,7 @@ func (u *UI) drawSidebar(hdc uintptr, w, h int32) {
 
 	// кнопка обратной связи в Telegram
 	{
-		tg := rect{12, navItemY(3) + 8, sidebarW - 12, navItemY(3) + 50}
+		tg := rect{12, navItemY(4) + 8, sidebarW - 12, navItemY(4) + 50}
 		hv := u.anim("nav:telegram", boolToF(u.hover == "telegram"))
 		drawGlow(hdc, (tg.left+tg.right)/2, (tg.top+tg.bottom)/2, (tg.right-tg.left)/2+12, rgb(42, 171, 238), uint8(26+46*hv))
 		fillRound(hdc, tg.left, tg.top, tg.right-tg.left, tg.bottom-tg.top, 12, mixColor(rgb(24, 40, 62), rgb(42, 171, 238), 0.25+0.55*hv))
@@ -630,6 +636,40 @@ func (u *UI) drawSettings(hdc uintptr, w, h int32) {
 	u.drawButton(hdc, l.modsdir, "Папка mods", "modsdir", false)
 	drawText(hdc, trimToWidth(hdc, u.cfg.GameDir, u.fontSub, fc.right-fc.left-40), fc.left+20, fc.bottom-32, fc.right-fc.left-40, 20, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine)
 
+	gc := l.githubCard
+	roundCard(hdc, gc, 16, colBorder, colPanel, rgb(16, 18, 28))
+	drawText(hdc, "GITHUB · ОБНОВЛЕНИЯ", gc.left+20, gc.top+12, 300, 18, u.fontLabel, colAccent, dtLeft|dtVCenter|dtSingleLine)
+	drawText(hdc, "Встроенный источник: "+defaultRepo, gc.left+20, gc.top+38, gc.right-gc.left-40, 18, u.fontSub, colTextDim, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
+	u.drawInput(hdc, l.repoField, string(u.repoBuf), "репозиторий (ник/репо)", u.focus == "repo", u.fontValue, u.fontSub, "repo")
+	u.drawButton(hdc, l.checkUpd, "ПРОВЕРИТЬ ОБНОВЛЕНИЯ", "checkUpd", false)
+	if u.updAvailState() {
+		u.drawButton(hdc, l.applyUpd, "ОБНОВИТЬ", "applyUpd", true)
+	}
+	u.updMu.Lock()
+	st, stErr, chk, updOn, prog, ver := u.updStatus, u.updErr, u.updChecking, u.updating, u.updProgress, u.updVersion
+	u.updMu.Unlock()
+	scol := colTextDim
+	if stErr {
+		scol = colRed
+	} else if updOn && ver != "" {
+		scol = colGreen
+	}
+	y := l.checkUpd.bottom + 14
+	if chk {
+		st = "Проверка обновлений..."
+	}
+	if updOn {
+		st = fmt.Sprintf("Скачивание обновления v%s… %d%%", ver, int(prog*100))
+	}
+	if st != "" {
+		drawText(hdc, st, gc.left+20, y, gc.right-gc.left-40, 36, u.fontSub, scol, dtLeft|dtVCenter|dtWordBreak|dtNoPrefix)
+	}
+	if updOn {
+		pbw := gc.right - gc.left - 40
+		fillRound(hdc, gc.left+20, y+40, pbw, 8, 4, colTrack)
+		fillRound(hdc, gc.left+20, y+40, int32(float32(pbw)*prog), 8, 4, colAccent)
+	}
+	drawText(hdc, "Источник обновлений: github.com/"+defaultRepo, gc.left+20, gc.bottom-26, gc.right-gc.left-40, 18, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
 }
 
 // ---------- Каталог модов ----------
