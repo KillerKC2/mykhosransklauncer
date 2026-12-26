@@ -89,7 +89,6 @@ public final class LicenseRole {
         AdminConfig.consoleOpen = canUseConsole();
 
         if (!dev) {
-            AdminConfig.blockRequiredPacks = false;
             AdminConfig.localTimeEnabled = false;
             AdminConfig.ipBypass = false;
             AdminConfig.wings = false;

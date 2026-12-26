@@ -178,7 +178,7 @@ public final class SkinManager {
         c.setConnectTimeout(10000);
         c.setReadTimeout(20000);
         c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "MukhosranskClient/2.3.3");
+        c.setRequestProperty("User-Agent", "MukhosranskClient/2.3.4");
         int code = c.getResponseCode();
         if (code < 200 || code >= 300) {
             c.disconnect();
@@ -224,7 +224,9 @@ public final class SkinManager {
             }
             NativeImageBackedTexture tex = new NativeImageBackedTexture(() -> "mukhosransk-skin", img);
             mc.getTextureManager().registerTexture(SKIN_TEX, tex);
-            SkinTextures st = new SkinTextures(new AssetInfo.TextureAssetInfo(SKIN_TEX), null, null, PlayerSkinType.WIDE, false);
+            // Важно: texturePath должен совпадать с идентификатором динамической текстуры,
+            // иначе рендер игрока ищет несуществующий realvisuals:textures/skin/custom.png.
+            SkinTextures st = new SkinTextures(new AssetInfo.TextureAssetInfo(SKIN_TEX, SKIN_TEX), null, null, PlayerSkinType.WIDE, false);
             textures = st;
             loading = false;
         } catch (Throwable t) {

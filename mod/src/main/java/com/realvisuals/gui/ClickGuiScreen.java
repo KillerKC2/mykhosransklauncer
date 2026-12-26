@@ -350,7 +350,7 @@ public class ClickGuiScreen extends Screen {
         String lm = "M";
         ctx.drawText(this.textRenderer, lm, x + 6 + 10 - this.textRenderer.getWidth(lm) / 2, y + 12, Theme.ON_DARK, false);
         ctx.drawText(this.textRenderer, "Мухосранск", x + 32, y + 6, Theme.TEXT, false);
-        ctx.drawText(this.textRenderer, "клиент v2.3.3", x + 32, y + 17, Theme.TEXT_MUTED, false);
+        ctx.drawText(this.textRenderer, "клиент v2.3.4", x + 32, y + 17, Theme.TEXT_MUTED, false);
 
         java.util.List<SideItem> items = new java.util.ArrayList<>();
         for (Category c : Category.values()) {
@@ -500,7 +500,7 @@ public class ClickGuiScreen extends Screen {
         String initial = nick.isEmpty() ? "P" : nick.substring(0, 1).toUpperCase(Locale.ROOT);
         ctx.drawText(this.textRenderer, initial, x + 8 + 13 - this.textRenderer.getWidth(initial) / 2, py + 18, Theme.ON_DARK, false);
         ctx.drawText(this.textRenderer, RenderUtil.trim(this.textRenderer, nick, w - 52), x + 40, py + 11, Theme.TEXT, false);
-        ctx.drawText(this.textRenderer, "v2.3.3", x + 40, py + 23, Theme.TEXT_MUTED, false);
+        ctx.drawText(this.textRenderer, "v2.3.4", x + 40, py + 23, Theme.TEXT_MUTED, false);
     }
 
     private static String glyph(Category cat) {

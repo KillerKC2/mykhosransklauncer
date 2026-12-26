@@ -4,6 +4,7 @@ import com.realvisuals.core.AdminConfig;
 import com.realvisuals.core.ConfigManager;
 import com.realvisuals.core.ConfigProfiles;
 import com.realvisuals.core.Lang;
+import com.realvisuals.core.LicenseRole;
 import com.realvisuals.render.RenderUtil;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -43,8 +44,13 @@ public final class SettingsTab {
                 () -> AdminConfig.uiAnimations = !AdminConfig.uiAnimations);
         y = DeveloperTab.toggleRow(host, ctx, tr, Lang.t("Кастомное главное меню"), left, y, rw, mouseX, mouseY, vt, vb, AdminConfig.customMainMenu,
                 () -> AdminConfig.customMainMenu = !AdminConfig.customMainMenu);
-        y = DeveloperTab.toggleRow(host, ctx, tr, Lang.t("Консоль в меню"), left, y, rw, mouseX, mouseY, vt, vb, AdminConfig.consoleOpen,
-                () -> AdminConfig.consoleOpen = !AdminConfig.consoleOpen);
+        y = DeveloperTab.toggleRow(host, ctx, tr, "Не применять ресурспаки сервера", left, y, rw, mouseX, mouseY, vt, vb, AdminConfig.blockRequiredPacks,
+                () -> AdminConfig.blockRequiredPacks = !AdminConfig.blockRequiredPacks);
+        y = DeveloperTab.hint(ctx, tr, left, y, "При включении серверный ресурспак не применяется: появляется кнопка «Не применять». Работает на всех классах ключей.", rw, vt, vb);
+        if (LicenseRole.canUseConsole()) {
+            y = DeveloperTab.toggleRow(host, ctx, tr, Lang.t("Консоль в меню"), left, y, rw, mouseX, mouseY, vt, vb, AdminConfig.consoleOpen,
+                    () -> AdminConfig.consoleOpen = !AdminConfig.consoleOpen);
+        }
         y += 10;
 
         y = DeveloperTab.header(ctx, tr, left, y, Lang.t("Обратная связь"));
