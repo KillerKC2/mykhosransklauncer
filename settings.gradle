@@ -1,0 +1,23 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'RealLyVisuals'
+
+include 'mod'
+include 'module-template'
+
+// Любая папка в modules-src/<имя> с build.gradle автоматически становится модулем:
+// достаточно скопировать туда module-template и запушить — CI соберёт jar и приложит к релизу.
+def modulesSrc = file('modules-src')
+if (modulesSrc.exists()) {
+    modulesSrc.eachDir { dir ->
+        if (file("modules-src/${dir.name}/build.gradle").exists()) {
+            include "modules-src:${dir.name}"
+        }
+    }
+}

@@ -1,0 +1,9 @@
+plugins {
+    id 'fabric-loom' version '1.10.5' apply false
+}
+
+tasks.register('printModJar') {
+    doLast {
+        println file('mod/build/libs').listFiles()?.findAll { it.name.endsWith('-remapped.jar') || it.name.endsWith('.jar') }?.collect { it.name }
+    }
+}

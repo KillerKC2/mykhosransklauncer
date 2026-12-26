@@ -1,0 +1,22 @@
+.gradle/
+build/
+out/
+run/
+bin/
+*.iml
+.idea/
+.vscode/
+*.log
+launcher/RealLyVisuals.exe
+dist/
+modules-src/**/libs/*.jar
+module-template/libs/*.jar
+release/
+installer/payload/*.exe
+
+
+# ����� ��������: ��������� ���� � ���������� ����� ������� �� ��������
+keys.txt
+keygen/keys/
+dist/keys/
+

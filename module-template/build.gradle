@@ -1,0 +1,46 @@
+plugins {
+    id 'fabric-loom' version '1.10.5'
+}
+
+version = '1.0.0'
+group = 'com.realvisuals.example'
+
+base {
+    archivesName = 'module-example-clock'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Клиент RealLyVisuals компилируется как обычный проектный мод.
+    // Внешний модуль видит те же классы, потому что при запуске игры
+    // его classloader создаётся с родителем — загрузчиком клиента.
+    modImplementation project(':mod')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+jar {
+    archiveClassifier = 'dev'
+}
+
+remapJar {
+    archiveBaseName = 'module-example-clock'
+    archiveClassifier = ''
+}

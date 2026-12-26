@@ -1,0 +1,8 @@
+{
+  "id": "example-clock",
+  "name": "Clock",
+  "version": "1.0.0",
+  "author": "Мухосранск клиент",
+  "description": "Пример кастомного модуля: часы в HUD",
+  "entry": "com.realvisuals.example.clock.ClockModule"
+}

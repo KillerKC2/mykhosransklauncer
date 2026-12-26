@@ -1,0 +1,34 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.realvisuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "remap": false,
+  "client": [
+    "ChatBlurMixin",
+    "ChatCommandMixin",
+    "KeyboardCatMixin",
+    "MouseCatMixin",
+    "ClientConnectionProxyMixin",
+    "EntityHitboxDebugRendererMixin",
+    "HitboxExpandMixin",
+    "HitboxRangeMixin",
+    "HitboxInteractionRangeMixin",
+    "XRayBlockMixin",
+    "XRaySideMixin",
+    "XRayRenderTypeMixin",
+    "XRayCullingMixin",
+    "HandAnimationMixin",
+    "ResourcePackMixin",
+    "TitleScreenMixin",
+    "SkyRenderingMixin",
+    "WindowTitleMixin",
+    "GameVersionDebugHudEntryMixin",
+    "IasTitleTextMixin",
+    "ListScreensStyleMixin",
+    "WorldTimeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

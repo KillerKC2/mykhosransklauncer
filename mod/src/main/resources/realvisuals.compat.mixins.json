@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.realvisuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "remap": false,
+  "client": [
+    "XRayMoreCullingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "realvisuals",
+  "version": "${version}",
+  "name": "Мухосранск клиент",
+  "description": "Визуальный клиент «Мухосранск»: HUD-модули, редактор HUD, RGB-палитра, темы, анимации, меню на правый Shift и кастомные модули (папки/zip с module.json и .java).",
+  "authors": ["Мухосранск"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.realvisuals.RealLyVisualsClient"],
+    "modmenu": ["com.realvisuals.integration.ModMenuIntegration"]
+  },
+  "mixins": [
+    {
+      "config": "realvisuals.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "realvisuals.compat.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
