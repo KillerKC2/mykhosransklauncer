@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мухосранск — ключи и активация</title>
+<style>
+:root{--bg:#080a12;--card:#121522;--card2:#171b2b;--line:#2a3148;--accent:#ff8a1f;--accent2:#ffb45c;--cyan:#22e6ff;--text:#eef1fa;--muted:#9aa3bd;--red:#ff5a6e;--green:#4ade80}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 20% 0%,#1b2040,#080a12 70%);color:var(--text);font-family:Segoe UI,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:1050px;margin:0 auto;padding:28px 18px 60px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#ff3d6e);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;color:#111}
+h1{font-size:22px;margin:0;letter-spacing:.5px}h2{font-size:16px;margin:0 0 12px}
+.sub{color:var(--muted);font-size:13px;margin-top:3px}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:10px 18px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-weight:600}
+.tab.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#151515;border-color:transparent}
+.card{background:linear-gradient(180deg,var(--card),#0f1220);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px;text-transform:uppercase;letter-spacing:.5px}
+input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0c0f1a;color:var(--text);font-size:14px}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
+button{padding:11px 16px;border-radius:10px;border:1px solid var(--line);background:#1a2033;color:var(--text);cursor:pointer;font-weight:600;font-size:14px}
+button:hover{border-color:var(--accent);color:#fff}button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#141414;border:0}
+button.danger{background:#3a1820;border-color:#7a2a38;color:#ffb3bd}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:200px}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:13px;background:#101525;color:var(--muted)}
+.msg.ok{color:var(--green);border:1px solid #24573d}.msg.err{color:#ffb3bd;border:1px solid #6e2835}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;word-break:break-all}
+th{color:var(--muted);font-size:11px;text-transform:uppercase}tr:hover td{background:#151a2a}
+.badge{padding:2px 8px;border-radius:999px;font-size:11px;background:#1a2433}.badge.on{background:#123622;color:var(--green)}.badge.off{background:#3a1c24;color:#ff9aa8}
+.hide{display:none}.small{font-size:12px;color:var(--muted)}code{background:#0c0f1a;padding:2px 6px;border-radius:6px;color:var(--cyan)}
+@media(max-width:700px){table{font-size:12px}th:nth-child(3),td:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">М</div>
+  <div><h1>МУХОСРАНСК · КЛЮЧИ</h1><div class="sub">Активация лаунчера и админ-панель ключей</div></div>
+</header>
+<div class="tabs">
+  <div class="tab on" id="tab-act" onclick="showTab('act')">Активация ключа</div>
+  <div class="tab" id="tab-admin" onclick="showTab('admin')">Админ-панель</div>
+</div>
+
+<div id="view-act">
+  <div class="card">
+    <h2>У меня есть ключ</h2>
+    <div class="small">Ключ привязывается к устройству (HWID). Срок действия проверяет сервер.</div>
+    <label>Ключ активации</label>
+    <div class="row"><input class="grow" id="act-key" placeholder="RLV-XXXX-XXXX-XXXX-XXXX" autocomplete="off">
+    <button class="primary" onclick="activate()">Проверить и активировать</button></div>
+    <label>HWID устройства</label>
+    <div class="row"><input class="grow" id="act-hwid" readonly><button onclick="regenHwid()">Новый HWID</button></div>
+    <div id="act-msg" class="msg">Введи ключ и нажми «Проверить и активировать».</div>
+  </div>
+</div>
+
+<div id="view-admin" class="hide">
+  <div class="card">
+    <h2>Вход администратора</h2>
+    <div class="small">Нужен токен из листа <code>Admins</code> таблицы. Токен хранится только в этой вкладке.</div>
+    <label>Токен админа</label>
+    <div class="row"><input class="grow" id="adm-token" type="password" placeholder="секретный токен"><button class="primary" onclick="adminLogin()">Войти</button></div>
+    <div id="adm-msg" class="msg">Введите токен администратора.</div>
+  </div>
+  <div id="adm-panel" class="hide">
+    <div class="card">
+      <h2>Создать ключ</h2>
+      <div class="row">
+        <div class="grow"><label>Срок действия</label><input id="new-exp" placeholder="forever или 2030-12-31" value="forever"></div>
+        <div style="align-self:flex-end"><button class="primary" onclick="createKey()">Создать ключ</button></div>
+      </div>
+      <div id="create-msg" class="msg">Новый ключ появится в списке ниже.</div>
+    </div>
+    <div class="card">
+      <div class="row"><h2 style="margin:0">Ключи</h2><span class="grow"></span><button onclick="loadKeys()">Обновить список</button></div>
+      <div id="keys-msg" class="msg">Загрузка...</div>
+      <table><thead><tr><th>Ключ</th><th>Срок</th><th>HWID</th><th>Статус</th><th></th></tr></thead><tbody id="keys-body"></tbody></table>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// ВСТАВЬ URL СВОЕГО ВЕБ-ПРИЛОЖЕНИЯ Google Apps Script (заканчивается на /exec)
+const API_URL = "https://script.google.com/macros/s/ВСТАВЬ_ЗДЕСЬ_ID/exec";
+
+function jsonp(params, cb){
+  const cbName = "cb_" + Math.random().toString(36).slice(2) + Date.now();
+  const s = document.createElement("script");
+  params.callback = cbName;
+  window[cbName] = function(data){ try{cb(data);}finally{delete window[cbName]; s.remove();} };
+  s.onerror = function(){ delete window[cbName]; s.remove(); cb({ok:false,error:"network"}); };
+  const q = Object.keys(params).map(k => encodeURIComponent(k)+"="+encodeURIComponent(params[k]??"")).join("&");
+  s.src = API_URL + "?" + q;
+  document.body.appendChild(s);
+}
+function $(id){return document.getElementById(id);}
+function msg(el, text, cls){ el.textContent=text; el.className="msg"+(cls?" "+cls:""); }
+function showTab(t){
+  $("view-act").classList.toggle("hide", t!=="act");
+  $("view-admin").classList.toggle("hide", t!=="admin");
+  $("tab-act").classList.toggle("on", t==="act");
+  $("tab-admin").classList.toggle("on", t==="admin");
+}
+function getHwid(){
+  let h = localStorage.getItem("mukh_hwid");
+  if(!h){ h = "PC-"+Math.random().toString(36).slice(2,10).toUpperCase(); localStorage.setItem("mukh_hwid", h); }
+  return h;
+}
+function regenHwid(){ localStorage.setItem("mukh_hwid","PC-"+Math.random().toString(36).slice(2,10).toUpperCase()); $("act-hwid").value=getHwid(); }
+$("act-hwid").value = getHwid();
+
+function activate(){
+  const key = $("act-key").value.trim(); const hwid = $("act-hwid").value.trim();
+  if(!key){ msg($("act-msg"),"Введи ключ","err"); return; }
+  msg($("act-msg"),"Проверяю ключ...");
+  jsonp({action:"activate", key:key, hwid:hwid}, function(r){
+    if(r && r.ok){ msg($("act-msg"),"Ключ активирован. Срок: "+(r.expires||"forever")+". HWID: "+(r.hwid||hwid),"ok"); }
+    else { msg($("act-msg"),"Ошибка: "+((r&&r.error)||"сервер не ответил"),"err"); }
+  });
+}
+
+let adminToken = "";
+function adminLogin(){
+  adminToken = $("adm-token").value.trim();
+  if(!adminToken){ msg($("adm-msg"),"Введи токен","err"); return; }
+  msg($("adm-msg"),"Проверяю токен...");
+  jsonp({action:"admin", token:adminToken, op:"list"}, function(r){
+    if(r && r.ok){ msg($("adm-msg"),"Доступ разрешён","ok"); $("adm-panel").classList.remove("hide"); renderKeys(r.keys||[]); }
+    else { msg($("adm-msg"),"Доступ запрещён: "+((r&&r.error)||"ошибка"),"err"); }
+  });
+}
+function loadKeys(){
+  if(!adminToken) return;
+  msg($("keys-msg"),"Загрузка...");
+  jsonp({action:"admin", token:adminToken, op:"list"}, function(r){
+    if(r && r.ok){ msg($("keys-msg"),"Ключей: "+(r.keys||[]).length); renderKeys(r.keys||[]); }
+    else msg($("keys-msg"),"Ошибка: "+((r&&r.error)||"сервер не ответил"),"err");
+  });
+}
+function renderKeys(rows){
+  const tb = $("keys-body"); tb.innerHTML = "";
+  rows.forEach(function(row){
+    const key=row[0], exp=row[1], hwid=row[2]||"", active=row[4]!==false && String(row[4]).toLowerCase()!=="false";
+    const tr=document.createElement("tr");
+    tr.innerHTML = "<td><code></code></td><td></td><td></td><td><span class='badge "+(active?"on":"off")+"'>"+(active?"активен":"выключен")+"</span></td><td></td>";
+    tr.children[0].querySelector("code").textContent=key;
+    tr.children[1].textContent=exp||"forever";
+    tr.children[2].textContent=hwid||"—";
+    const td=tr.children[4];
+    const b1=document.createElement("button"); b1.textContent=active?"Выключить":"Включить"; b1.style.marginRight="6px";
+    b1.onclick=function(){ setActive(key, !active); };
+    const b2=document.createElement("button"); b2.className="danger"; b2.textContent="Удалить";
+    b2.onclick=function(){ if(confirm("Удалить ключ "+key+"?")) delKey(key); };
+    td.appendChild(b1); td.appendChild(b2);
+    tb.appendChild(tr);
+  });
+}
+function createKey(){
+  const exp=$("new-exp").value.trim()||"forever";
+  jsonp({action:"admin", token:adminToken, op:"create", expires:exp}, function(r){
+    if(r && r.ok){ msg($("create-msg"),"Создан ключ: "+r.key,"ok"); $("new-exp").value="forever"; loadKeys(); }
+    else msg($("create-msg"),"Ошибка: "+((r&&r.error)||"сервер не ответил"),"err");
+  });
+}
+function setActive(key, active){
+  jsonp({action:"admin", token:adminToken, op:"set_active", key:key, active:active?"true":"false"}, function(r){
+    if(r && r.ok) loadKeys(); else msg($("keys-msg"),"Ошибка: "+((r&&r.error)||"сервер не ответил"),"err");
+  });
+}
+function delKey(key){
+  jsonp({action:"admin", token:adminToken, op:"delete", key:key}, function(r){
+    if(r && r.ok) loadKeys(); else msg($("keys-msg"),"Ошибка: "+((r&&r.error)||"сервер не ответил"),"err");
+  });
+}
+</script>
+</body>
+</html>

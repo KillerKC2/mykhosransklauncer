@@ -105,6 +105,11 @@ func (e *Engine) status() (running bool, stage string, fraction float64, logs []
 // Если игра падает — лаунчер анализирует лог, автоматически чинит типовые причины
 // (нативы, битые jar, упавший мод, дубли) и один раз перезапускает игру.
 func (e *Engine) Play() {
+	e.PlayMode(true)
+}
+
+// PlayMode запускает игру: withClient=true — с визуальным клиентом, false — без него (ванильный Fabric).
+func (e *Engine) PlayMode(withClient bool) {
 	e.mu.Lock()
 	if e.running {
 		e.mu.Unlock()
@@ -113,7 +118,13 @@ func (e *Engine) Play() {
 	e.running = true
 	e.mu.Unlock()
 	go func() {
+		if withClient {
+			e.restoreClientJar()
+		} else {
+			e.disableClientJar()
+		}
 		defer func() {
+			e.restoreClientJar()
 			e.mu.Lock()
 			e.running = false
 			e.mu.Unlock()
@@ -121,7 +132,7 @@ func (e *Engine) Play() {
 		abortDownloads.Store(false)
 		e.userStop.Store(false)
 		for attempt := 0; attempt < 2; attempt++ {
-			cmd, err := e.startGame()
+			cmd, err := e.startGame(withClient)
 			if err != nil {
 				if abortDownloads.Load() || e.userStop.Load() {
 					e.userStop.Store(false)
@@ -178,7 +189,7 @@ func (e *Engine) Play() {
 	}()
 }
 
-func (e *Engine) startGame() (*exec.Cmd, error) {
+func (e *Engine) startGame(withClient bool) (*exec.Cmd, error) {
 	cfg := e.cfg
 	mc := cfg.MCVersion
 	if mc == "" {
@@ -195,7 +206,7 @@ func (e *Engine) startGame() (*exec.Cmd, error) {
 	e.sanitizeMods()
 
 	// 1. Версия Minecraft
-	e.setStage("Получение данных о версии Minecraft " + mc, 0.02)
+	e.setStage("Получение данных о версии Minecraft "+mc, 0.02)
 	vj, err := e.ensureVersionJSON(mc)
 	if err != nil {
 		return nil, err
@@ -238,8 +249,12 @@ func (e *Engine) startGame() (*exec.Cmd, error) {
 	if err := e.ensureFabricAPI(mc); err != nil {
 		e.logf("ВНИМАНИЕ: Fabric API не установлен автоматически: %v", err)
 	}
-	e.setStage("Обновление клиента «Мухосранск»", 0.84)
-	e.syncReleaseArtifacts()
+	if withClient {
+		e.setStage("Обновление клиента «Мухосранск»", 0.84)
+		e.syncReleaseArtifacts()
+	} else {
+		e.logf("Режим без визуального клиента: обновление и загрузка mukhosransk.jar пропущены.")
+	}
 
 	// 6. Java и запуск
 	e.setStage("Поиск Java 21+", 0.92)
@@ -289,8 +304,8 @@ func (e *Engine) startGame() (*exec.Cmd, error) {
 		"-Dstdout.encoding=UTF-8",
 		"-Dstderr.encoding=UTF-8",
 		"-Dminecraft.launcher.brand=MukhosranskClient",
-		"-Dminecraft.launcher.version=" + launcherVersion,
-		"-Dmukhosransk.repo=" + normalizeRepo(cfg.Repo),
+		"-Dminecraft.launcher.version="+launcherVersion,
+		"-Dmukhosransk.repo="+normalizeRepo(cfg.Repo),
 		"-Djava.library.path="+nativesDir,
 	)
 	jvmArgs = append(jvmArgs, "-cp", strings.Join(classpath, string(os.PathListSeparator)))
@@ -707,6 +722,35 @@ func (e *Engine) syncReleaseArtifacts() {
 		return
 	}
 	e.logf("ВНИМАНИЕ: клиент «Мухосранск» не найден. Укажите repo в launcher.json или положите mukhosransk.jar рядом с exe.")
+}
+
+func (e *Engine) clientJarPath() string {
+	return filepath.Join(e.cfg.modsDir(), "mukhosransk.jar")
+}
+
+func (e *Engine) disableClientJar() {
+	src := e.clientJarPath()
+	dst := src + ".without-client"
+	if _, err := os.Stat(src); err == nil {
+		_ = os.Remove(dst)
+		if err := os.Rename(src, dst); err != nil {
+			e.logf("Не удалось временно отключить клиент для ванильного запуска: %v", err)
+		} else {
+			e.logf("Визуальный клиент временно отключён на время ванильного запуска.")
+		}
+	}
+}
+
+func (e *Engine) restoreClientJar() {
+	src := e.clientJarPath()
+	dst := src + ".without-client"
+	if _, err := os.Stat(dst); err == nil {
+		if _, err := os.Stat(src); err == nil {
+			_ = os.Remove(dst)
+		} else if err := os.Rename(dst, src); err != nil {
+			e.logf("Не удалось вернуть mukhosransk.jar: %v", err)
+		}
+	}
 }
 
 func min(a, b int) int {

@@ -9,6 +9,7 @@ import com.realvisuals.core.ExternalModuleLoader;
 import com.realvisuals.core.ModuleManager;
 import com.realvisuals.core.ProxyManager;
 import com.realvisuals.core.StreamerState;
+import com.realvisuals.core.SkinManager;
 import com.realvisuals.render.CosmeticsRenderer;
 import com.realvisuals.gui.CatOverlay;
 import com.realvisuals.gui.HackFx;
@@ -105,6 +106,7 @@ public class RealLyVisualsClient implements ClientModInitializer {
 
         // 2. Конфиг и внешние кастомные модули из config/mukhosransk/modules/*.jar
         ConfigManager.init();
+        SkinManager.init();
         ExternalModuleLoader.reload();
         ProxyManager.onClientInit();
         HackFx.init(AdminConfig.hackMode);
@@ -136,6 +138,7 @@ public class RealLyVisualsClient implements ClientModInitializer {
                 }
             }
             handleModuleKeys(client);
+            SkinManager.tick(client);
             ModuleManager.tick(client);
         });
 

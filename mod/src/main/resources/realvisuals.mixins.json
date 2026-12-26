@@ -21,6 +21,7 @@
     "HandAnimationMixin",
     "ResourcePackMixin",
     "TitleScreenMixin",
+    "PlayerSkinMixin",
     "SkyRenderingMixin",
     "WindowTitleMixin",
     "GameVersionDebugHudEntryMixin",

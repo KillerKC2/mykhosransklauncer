@@ -46,6 +46,7 @@ public class ClickGuiScreen extends Screen {
     private static boolean resourceTab = false;
     private static boolean pythonTab = false;
     private static boolean updatesTab = false;
+    private static boolean skinsTab = false;
     private static int sidebarScroll = 0;
     private static int sidebarMax = 0;
     private int sbLeft, sbRight, sbTop, sbBottom;
@@ -348,62 +349,66 @@ public class ClickGuiScreen extends Screen {
         String lm = "M";
         ctx.drawText(this.textRenderer, lm, x + 6 + 10 - this.textRenderer.getWidth(lm) / 2, y + 12, Theme.ON_DARK, false);
         ctx.drawText(this.textRenderer, "Мухосранск", x + 32, y + 6, Theme.TEXT, false);
-        ctx.drawText(this.textRenderer, "клиент v2.2.2", x + 32, y + 17, Theme.TEXT_MUTED, false);
+        ctx.drawText(this.textRenderer, "клиент v2.3.1", x + 32, y + 17, Theme.TEXT_MUTED, false);
 
         java.util.List<SideItem> items = new java.util.ArrayList<>();
         for (Category c : Category.values()) {
             if (c == Category.HACK && !AdminConfig.hackMode) continue;
-            boolean act = !configsTab && !devTab && !streamerTab && !settingsTab && !gamesTab && !aiTab && !resourceTab && !pythonTab && !updatesTab && selectedCategory == c;
+            boolean act = !configsTab && !devTab && !streamerTab && !settingsTab && !gamesTab && !aiTab && !resourceTab && !pythonTab && !updatesTab && !skinsTab && selectedCategory == c;
             final Category cc = c;
             items.add(new SideItem(glyph(c), Lang.t(c.displayName), act, () -> {
                 selectedCategory = cc; configsTab = false; devTab = false; streamerTab = false;
-                settingsTab = false; gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false;
+                settingsTab = false; gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false; skinsTab = false;
                 hudEditor = false; scroll = 0;
             }));
         }
         items.add(new SideItem("⚙", "Configs", configsTab, () -> {
             configsTab = true; devTab = false; streamerTab = false; settingsTab = false;
-            gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false; scroll = 0;
+            gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false; skinsTab = false; scroll = 0;
         }));
         items.add(new SideItem("▤", Lang.t("HUD-редактор"), false, () -> {
             hudEditor = true; devTab = false; streamerTab = false; settingsTab = false;
-            gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false;
+            gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false; skinsTab = false;
             pickerSetting = null; dragHudModule = null; resizeHudModule = null;
         }));
         if (AdminConfig.adminMode) {
             items.add(new SideItem("⚡", Lang.t("Разработка"), devTab, () -> {
                 devTab = true; configsTab = false; streamerTab = false; settingsTab = false;
-                gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false; scroll = 0;
+                gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false; skinsTab = false; scroll = 0;
             }));
         }
         if (AdminConfig.streamerMode) {
             items.add(new SideItem("●", Lang.t("Стример"), streamerTab, () -> {
                 streamerTab = true; devTab = false; configsTab = false; settingsTab = false;
-                gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false; scroll = 0;
+                gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false; skinsTab = false; scroll = 0;
             }));
         }
         items.add(new SideItem("⚙", Lang.t("Настройки"), settingsTab, () -> {
             settingsTab = true; devTab = false; configsTab = false; streamerTab = false;
-            gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false; scroll = 0;
+            gamesTab = false; aiTab = false; resourceTab = false; pythonTab = false; updatesTab = false; skinsTab = false; scroll = 0;
         }));
         items.add(new SideItem("▦", Lang.t("Ресурсы"), resourceTab, () -> {
             resourceTab = true; settingsTab = false; devTab = false; configsTab = false;
+            streamerTab = false; gamesTab = false; aiTab = false; pythonTab = false; updatesTab = false; skinsTab = false; scroll = 0;
+        }));
+        items.add(new SideItem("❖", Lang.t("Скины"), skinsTab, () -> {
+            skinsTab = true; resourceTab = false; settingsTab = false; devTab = false; configsTab = false;
             streamerTab = false; gamesTab = false; aiTab = false; pythonTab = false; updatesTab = false; scroll = 0;
         }));
         items.add(new SideItem("★", Lang.t("Игры"), gamesTab, () -> {
             gamesTab = true; resourceTab = false; settingsTab = false; devTab = false;
-            configsTab = false; streamerTab = false; aiTab = false; pythonTab = false; updatesTab = false; scroll = 0;
+            configsTab = false; streamerTab = false; aiTab = false; pythonTab = false; updatesTab = false; skinsTab = false; scroll = 0;
         }));
         if (AdminConfig.hackMode) {
             items.add(new SideItem("✦", Lang.t("ИИ"), aiTab, () -> {
                 aiTab = true; gamesTab = false; resourceTab = false; settingsTab = false;
-                devTab = false; configsTab = false; streamerTab = false; pythonTab = false; updatesTab = false; scroll = 0;
+                devTab = false; configsTab = false; streamerTab = false; pythonTab = false; updatesTab = false; skinsTab = false; scroll = 0;
             }));
         }
         if (AdminConfig.adminMode || AdminConfig.hackMode) {
             items.add(new SideItem(">_", "Python", pythonTab, () -> {
                 pythonTab = true; aiTab = false; gamesTab = false; resourceTab = false;
-                settingsTab = false; devTab = false; configsTab = false; streamerTab = false; updatesTab = false; scroll = 0;
+                settingsTab = false; devTab = false; configsTab = false; streamerTab = false; updatesTab = false; skinsTab = false; scroll = 0;
             }));
         }
         items.add(new SideItem("✈", Lang.t("Telegram · связь"), false, () -> {
@@ -494,7 +499,7 @@ public class ClickGuiScreen extends Screen {
         String initial = nick.isEmpty() ? "P" : nick.substring(0, 1).toUpperCase(Locale.ROOT);
         ctx.drawText(this.textRenderer, initial, x + 8 + 13 - this.textRenderer.getWidth(initial) / 2, py + 18, Theme.ON_DARK, false);
         ctx.drawText(this.textRenderer, RenderUtil.trim(this.textRenderer, nick, w - 52), x + 40, py + 11, Theme.TEXT, false);
-        ctx.drawText(this.textRenderer, "v2.2.2", x + 40, py + 23, Theme.TEXT_MUTED, false);
+        ctx.drawText(this.textRenderer, "v2.3.1", x + 40, py + 23, Theme.TEXT_MUTED, false);
     }
 
     private static String glyph(Category cat) {

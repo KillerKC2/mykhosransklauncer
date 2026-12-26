@@ -229,14 +229,15 @@ type uiLayout struct {
 	content rect
 
 	// главная
-	hero      rect
-	nickField rect
-	ramZone   rect
-	ramSlider rect
-	play      rect
-	stopBtn   rect
-	ipBtn     rect
-	logPanel  rect
+	hero         rect
+	nickField    rect
+	ramZone      rect
+	ramSlider    rect
+	play         rect
+	playNoClient rect
+	stopBtn      rect
+	ipBtn        rect
+	logPanel     rect
 
 	// настройки
 	profileCard rect
@@ -284,14 +285,14 @@ type UI struct {
 	w, h int32
 
 	// ввод
-	nick    []rune
-	ramMB   int
-	repoBuf []rune
-	focus   string
-	mouseX  int32
-	mouseY  int32
-	hover   string
-	anims   map[string]float32
+	nick        []rune
+	ramMB       int
+	repoBuf     []rune
+	focus       string
+	mouseX      int32
+	mouseY      int32
+	hover       string
+	anims       map[string]float32
 	draggingRAM bool
 
 	// экраны и анимации
@@ -331,16 +332,17 @@ type UI struct {
 	scrollTarget float32
 
 	// GitHub-обновления
-	updMu       sync.Mutex
-	updChecking bool
-	updStatus   string
-	updErr      bool
-	updAvail    bool
-	updVersion  string
-	updNotes    string
-	updAssets   []ghAsset
-	updating    bool
-	updProgress float32
+	updMu        sync.Mutex
+	updChecking  bool
+	updStatus    string
+	updErr       bool
+	updAvail     bool
+	playChecking bool
+	updVersion   string
+	updNotes     string
+	updAssets    []ghAsset
+	updating     bool
+	updProgress  float32
 
 	// вкладка «Обновления» (UPDATES.md из GitHub-репозитория)
 	chMu           sync.Mutex
@@ -358,15 +360,15 @@ type UI struct {
 
 	zones []zone
 
-	fontBrand   uintptr
-	fontHero    uintptr
-	fontTitle   uintptr
-	fontSub     uintptr
-	fontLabel   uintptr
-	fontValue   uintptr
-	fontBtn     uintptr
-	fontBtnSm   uintptr
-	fontLog     uintptr
+	fontBrand uintptr
+	fontHero  uintptr
+	fontTitle uintptr
+	fontSub   uintptr
+	fontLabel uintptr
+	fontValue uintptr
+	fontBtn   uintptr
+	fontBtnSm uintptr
+	fontLog   uintptr
 }
 
 var currentUI *UI
@@ -585,7 +587,9 @@ func runUI(cfg *Config, eng *Engine) {
 	pShowWindow.Call(hwnd, swShowMaximized)
 	pUpdateWindow.Call(hwnd)
 	pSetTimer.Call(hwnd, 1, 33, 0)
-
+	if strings.TrimSpace(cfg.Repo) != "" {
+		go u.startUpdateCheck(true)
+	}
 
 	var m msg
 	for {
@@ -942,6 +946,8 @@ func (u *UI) onClick(z zone) {
 		u.setRAMFromX(u.mouseX, z.r)
 	case "play":
 		u.onPlay()
+	case "playNoClient":
+		u.onPlayNoClient()
 	case "stopGame":
 		u.eng.Cancel()
 	case "activate":
@@ -1073,23 +1079,93 @@ func (u *UI) doUnlink() {
 	u.goTo(scrActivation)
 }
 
-func (u *UI) onPlay() {
+func (u *UI) preparePlay() bool {
 	if !u.licensed || u.licenseExp.IsZero() || time.Now().After(u.licenseExp) {
 		u.licensed = false
 		u.goTo(scrActivation)
 		u.keyMsg = "Лицензия не активна или срок действия истёк — введите ключ"
 		u.keyMsgErr = true
-		return
+		return false
 	}
 	nick := strings.TrimSpace(string(u.nick))
 	if nick == "" {
 		u.focus = "nick"
-		return
+		return false
 	}
 	u.cfg.Nickname = nick
 	u.cfg.RAMMB = u.ramMB
 	_ = u.cfg.save()
-	u.eng.Play()
+	return true
+}
+
+func (u *UI) onPlay() {
+	if !u.preparePlay() {
+		return
+	}
+	u.preflightClientPlay()
+}
+
+func (u *UI) onPlayNoClient() {
+	if !u.preparePlay() {
+		return
+	}
+	u.eng.logf("Запуск Minecraft без визуального клиента (ванильный режим).")
+	u.eng.PlayMode(false)
+}
+
+// preflightClientPlay: для игры с визуальным клиентом проверяем обновление.
+// Если вышла новая версия — принудительно обновляем лаунчер и клиент.
+func (u *UI) preflightClientPlay() {
+	u.updMu.Lock()
+	if u.playChecking || u.updating {
+		u.updMu.Unlock()
+		return
+	}
+	u.playChecking = true
+	u.updMu.Unlock()
+	u.eng.setStage("Проверка обновлений...", 0.01)
+	go func() {
+		defer func() {
+			u.updMu.Lock()
+			u.playChecking = false
+			u.updMu.Unlock()
+		}()
+		repo := normalizeRepo(string(u.repoBuf))
+		if repo == "" {
+			repo = normalizeRepo(u.cfg.Repo)
+		}
+		if repo == "" {
+			repo = defaultRepo
+		}
+		rel, err := fetchLatestRelease(repo)
+		if err != nil {
+			u.eng.logf("Не удалось проверить обновления: %v — запускаю с текущей версией клиента.", err)
+			u.eng.PlayMode(true)
+			return
+		}
+		latest := strings.TrimPrefix(strings.TrimPrefix(rel.TagName, "v"), "V")
+		if isNewerVersion(latest, launcherVersion) {
+			u.updMu.Lock()
+			u.updVersion = latest
+			u.updNotes = rel.Body
+			u.updAssets = append([]ghAsset(nil), rel.Assets...)
+			u.updAvail = true
+			u.updErr = false
+			u.updStatus = "Вышло обновление v" + latest + " — для игры с визуальным клиентом нужно обновиться"
+			u.updMu.Unlock()
+			u.eng.logf("Вышло обновление v%s. Для игры с визуальным клиентом требуется обновление — запускаю обновление лаунчера и клиента.", latest)
+			u.eng.setStage("Требуется обновление v"+latest+" — обновляю лаунчер и клиент...", 0.1)
+			u.startUpdateApply()
+			return
+		}
+		u.updAvail = false
+		u.updVersion = latest
+		u.updMu.Lock()
+		u.updStatus = "Установлена последняя версия (v" + launcherVersion + ")"
+		u.updErr = false
+		u.updMu.Unlock()
+		u.eng.PlayMode(true)
+	}()
 }
 
 func (u *UI) openDir(dir string) {
@@ -1107,6 +1183,9 @@ func (u *UI) saveSettings() {
 	repo := strings.TrimSpace(string(u.repoBuf))
 	repo = strings.TrimPrefix(repo, "https://github.com/")
 	repo = strings.TrimSuffix(repo, "/")
+	if repo == "" {
+		repo = defaultRepo
+	}
 	u.cfg.Repo = repo
 	_ = u.cfg.save()
 }

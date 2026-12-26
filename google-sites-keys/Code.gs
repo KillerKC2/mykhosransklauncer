@@ -20,17 +20,29 @@
 var KEYS_SHEET = 'Keys';
 var ADMINS_SHEET = 'Admins';
 
+var __callback = '';
+
 function doGet(e) {
-  return handle_(e && e.parameter ? e.parameter : {});
+  var p = e && e.parameter ? e.parameter : {};
+  __callback = p.callback || '';
+  return handle_(p);
 }
 
 function doPost(e) {
   var p = {};
   try { p = JSON.parse(e.postData.contents || '{}'); } catch (err) {}
+  __callback = p.callback || (e && e.parameter && e.parameter.callback) || '';
   return handle_(p);
 }
 
 function json_(obj) {
+  if (__callback) {
+    var cb = String(__callback).replace(/[^A-Za-z0-9_.$]/g, '');
+    if (cb) {
+      return ContentService.createTextOutput(cb + '(' + JSON.stringify(obj) + ');')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+  }
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }

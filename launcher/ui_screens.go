@@ -26,8 +26,9 @@ func clampI32(v, lo, hi int32) int32 {
 }
 
 func (u *UI) updAvailState() bool {
-	// раздел обновлений отключён
-	return false
+	u.updMu.Lock()
+	defer u.updMu.Unlock()
+	return u.updAvail
 }
 
 // licForever — активна бессрочная лицензия (ключ free).
@@ -73,7 +74,8 @@ func (u *UI) layout() uiLayout {
 		l.hero = rect{cx, cy, cx + cw, cy + 198}
 		rowY := cy + 198 + 18
 		l.play = rect{cx + cw - 300, rowY, cx + cw, rowY + 60}
-		l.stopBtn = rect{cx + cw - 300, rowY + 64, cx + cw, rowY + 86}
+		l.stopBtn = rect{cx + cw - 300, rowY + 64, cx + cw - 150, rowY + 86}
+		l.playNoClient = rect{cx + cw - 142, rowY + 64, cx + cw, rowY + 86}
 		l.nickField = rect{cx, rowY + 24, cx + 320, rowY + 70}
 		l.ramZone = rect{cx + 352, rowY, cx + cw - 300 - 20, rowY + 72}
 		l.ramSlider = rect{l.ramZone.left, rowY + 38, l.ramZone.right, rowY + 54}
@@ -157,10 +159,10 @@ func (u *UI) buildZones() {
 		u.zones = append(u.zones, zone{l.keyField, "keyfield"}, zone{l.actBtn, "activate"}, zone{l.pasteBtn, "paste"})
 	case scrMain:
 		u.zones = append(u.zones, zone{l.nickField, "nick"}, zone{l.ramZone, "ram"}, zone{l.play, "play"},
-			zone{l.stopBtn, "stopGame"})
+			zone{l.stopBtn, "stopGame"}, zone{l.playNoClient, "playNoClient"})
 	case scrSettings:
 		u.zones = append(u.zones, zone{l.nickField, "nick"}, zone{l.ramZone, "ram"}, zone{l.unlink, "unlink"},
-			zone{l.gamedir, "gamedir"}, zone{l.modsdir, "modsdir"})
+			zone{l.gamedir, "gamedir"}, zone{l.modsdir, "modsdir"}, zone{l.repoField, "repoField"}, zone{l.checkUpd, "checkUpd"})
 		if u.updAvailState() {
 			u.zones = append(u.zones, zone{l.applyUpd, "applyUpd"})
 		}
@@ -512,9 +514,16 @@ func (u *UI) drawMain(hdc uintptr, w, h int32) {
 	{
 		hov := u.hover == "stopGame"
 		sb := l.stopBtn
-		drawGlow(hdc, (sb.left+sb.right)/2, (sb.top+sb.bottom)/2, 70, rgb(255, 90, 110), uint8(24+40*boolToF(hov)))
+		drawGlow(hdc, (sb.left+sb.right)/2, (sb.top+sb.bottom)/2, 55, rgb(255, 90, 110), uint8(24+40*boolToF(hov)))
 		fillRound(hdc, sb.left, sb.top, sb.right-sb.left, sb.bottom-sb.top, 9, mixColor(rgb(58, 24, 32), rgb(196, 56, 72), boolToF(hov)))
-		drawText(hdc, "■  СТОП — прервать загрузку / убить игру", sb.left, sb.top, sb.right-sb.left, sb.bottom-sb.top, u.fontBtnSm, colText, dtCenter|dtVCenter|dtSingleLine)
+		drawText(hdc, "■  СТОП", sb.left, sb.top, sb.right-sb.left, sb.bottom-sb.top, u.fontBtnSm, colText, dtCenter|dtVCenter|dtSingleLine)
+	}
+	{
+		hov := u.hover == "playNoClient"
+		vb := l.playNoClient
+		drawGlow(hdc, (vb.left+vb.right)/2, (vb.top+vb.bottom)/2, 55, rgb(80, 150, 230), uint8(20+38*boolToF(hov)))
+		fillRound(hdc, vb.left, vb.top, vb.right-vb.left, vb.bottom-vb.top, 9, mixColor(rgb(24, 42, 66), rgb(42, 112, 190), boolToF(hov)))
+		drawText(hdc, "БЕЗ КЛИЕНТА", vb.left, vb.top, vb.right-vb.left, vb.bottom-vb.top, u.fontBtnSm, colText, dtCenter|dtVCenter|dtSingleLine)
 	}
 
 	lp := l.logPanel
@@ -545,7 +554,7 @@ func (u *UI) drawMain(hdc uintptr, w, h int32) {
 		maxLines := int((lp.bottom - logTop - 8) / lineH)
 		if maxLines > 0 {
 			if len(logs) == 0 {
-				drawText(hdc, "Нажмите «ИГРАТЬ» — лаунчер сам установит Minecraft, Fabric и клиент, затем запустит игру.", lp.left+18, logTop, lp.right-lp.left-36, 20, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
+				drawText(hdc, "«ИГРАТЬ» — запуск с визуальным клиентом (при выходе обновления обновится обязательно). «БЕЗ КЛИЕНТА» — ванильный Minecraft.", lp.left+18, logTop, lp.right-lp.left-36, 20, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
 			} else {
 				start := len(logs) - maxLines
 				if start < 0 {
@@ -630,6 +639,40 @@ func (u *UI) drawSettings(hdc uintptr, w, h int32) {
 	u.drawButton(hdc, l.modsdir, "Папка mods", "modsdir", false)
 	drawText(hdc, trimToWidth(hdc, u.cfg.GameDir, u.fontSub, fc.right-fc.left-40), fc.left+20, fc.bottom-32, fc.right-fc.left-40, 20, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine)
 
+	gc := l.githubCard
+	roundCard(hdc, gc, 16, colBorder, colPanel, rgb(16, 18, 28))
+	drawText(hdc, "GITHUB · ОБНОВЛЕНИЯ", gc.left+20, gc.top+12, 300, 18, u.fontLabel, colAccent, dtLeft|dtVCenter|dtSingleLine)
+	drawText(hdc, "Встроенный источник: "+defaultRepo, gc.left+20, gc.top+38, gc.right-gc.left-40, 18, u.fontSub, colTextDim, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
+	u.drawInput(hdc, l.repoField, string(u.repoBuf), "репозиторий (ник/репо)", u.focus == "repo", u.fontValue, u.fontSub, "repo")
+	u.drawButton(hdc, l.checkUpd, "ПРОВЕРИТЬ ОБНОВЛЕНИЯ", "checkUpd", false)
+	if u.updAvailState() {
+		u.drawButton(hdc, l.applyUpd, "ОБНОВИТЬ", "applyUpd", true)
+	}
+	u.updMu.Lock()
+	st, stErr, chk, updOn, prog, ver := u.updStatus, u.updErr, u.updChecking, u.updating, u.updProgress, u.updVersion
+	u.updMu.Unlock()
+	scol := colTextDim
+	if stErr {
+		scol = colRed
+	} else if updOn && ver != "" {
+		scol = colGreen
+	}
+	y := l.checkUpd.bottom + 14
+	if chk {
+		st = "Проверка обновлений..."
+	}
+	if updOn {
+		st = fmt.Sprintf("Скачивание обновления v%s… %d%%", ver, int(prog*100))
+	}
+	if st != "" {
+		drawText(hdc, st, gc.left+20, y, gc.right-gc.left-40, 36, u.fontSub, scol, dtLeft|dtVCenter|dtWordBreak|dtNoPrefix)
+	}
+	if updOn {
+		pbw := gc.right - gc.left - 40
+		fillRound(hdc, gc.left+20, y+40, pbw, 8, 4, colTrack)
+		fillRound(hdc, gc.left+20, y+40, int32(float32(pbw)*prog), 8, 4, colAccent)
+	}
+	drawText(hdc, "Игра с визуальным клиентом требует обновления; без клиента — кнопка «БЕЗ КЛИЕНТА».", gc.left+20, gc.bottom-26, gc.right-gc.left-40, 18, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
 }
 
 // ---------- Каталог модов ----------
