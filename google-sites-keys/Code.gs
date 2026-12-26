@@ -1,5 +1,5 @@
 /**
- * RealLyVisuals Keys — бэкенд для Google Sites (Google Apps Script + Google Таблица).
+ * Мухосранск Ключи — бэкенд для Google Sites (Google Apps Script + Google Таблица).
  *
  * Как подключить:
  * 1. Создай Google Таблицу с листами "Keys" и "Admins".

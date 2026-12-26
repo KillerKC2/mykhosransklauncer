@@ -104,7 +104,7 @@ func removeLicense() error {
 	return nil
 }
 
-// activateKey проверяет ключ и сохраняет его в %APPDATA%\RealLyVisuals\license.dat.
+// activateKey проверяет ключ и сохраняет его в %APPDATA%\MukhosranskClient\license.dat.
 func activateKey(key string) (*License, error) {
 	lic, err := parseLicenseKey(key)
 	if err != nil {

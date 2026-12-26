@@ -1,9 +1,9 @@
-# RealLyVisuals Keys — Google Sites + Google Apps Script
+# Мухосранск Ключи — Google Sites + Google Apps Script
 
 Готовая система ключей и админ-панели для Google Sites (без своего сервера).
 
 ## 1. Таблица
-Создай Google Таблицу, например `RealLyVisuals Keys`, и два листа:
+Создай Google Таблицу, например `Mukhosransk Keys`, и два листа:
 
 **Keys**
 | A | B | C | D | E |

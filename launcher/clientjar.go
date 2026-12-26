@@ -9,4 +9,4 @@ import _ "embed"
 var embeddedClientJar []byte
 
 // SHA-256 РІСЃС‚СЂРѕРµРЅРЅРѕРіРѕ jar (РґР»СЏ РїСЂРѕРІРµСЂРєРё Р°РєС‚СѓР°Р»СЊРЅРѕСЃС‚Рё СѓСЃС‚Р°РЅРѕРІР»РµРЅРЅРѕР№ РєРѕРїРёРё).
-const embeddedClientJarSHA = "a9f8c6ef1b9db498a6551f7b85d731c6052692fff19df06344792a878f0f518b"
+const embeddedClientJarSHA = "d02e209555284f1586d53bf4ae1774e05fcf8e2dbbdd0828443f56ba54c291f7"

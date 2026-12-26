@@ -54,7 +54,7 @@ import org.slf4j.LoggerFactory;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-public class RealLyVisualsClient implements ClientModInitializer {
+public class MukhosranskClient implements ClientModInitializer {
     public static final String MOD_ID = "realvisuals"; // технический id сохранён для совместимости конфигов
     public static final String CLIENT_NAME = "Мухосранск клиент";
     public static final Logger LOGGER = LoggerFactory.getLogger("Mukhosransk");

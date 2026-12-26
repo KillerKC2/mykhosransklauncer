@@ -46,7 +46,7 @@ public final class CosmeticsRenderer {
             mc.getTextureManager().registerTexture(MASK, new ResourceTexture(MASK));
             texturesRegistered = true;
         } catch (Throwable t) {
-            com.realvisuals.RealLyVisualsClient.LOGGER.warn("[Мухосранск клиент] Не удалось загрузить текстуры косметики: {}", t.toString());
+            com.realvisuals.MukhosranskClient.LOGGER.warn("[Мухосранск клиент] Не удалось загрузить текстуры косметики: {}", t.toString());
         }
     }
 

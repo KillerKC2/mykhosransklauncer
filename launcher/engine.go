@@ -629,7 +629,7 @@ func (e *Engine) ensureFabricAPI(mc string) error {
 	return nil
 }
 
-// syncReleaseArtifacts скачивает realvisuals jar и кастомные модули из релиза GitHub.
+// syncReleaseArtifacts скачивает mukhosransk.jar и кастомные модули из релиза GitHub.
 func (e *Engine) syncReleaseArtifacts() {
 	cfg := e.cfg
 	manifestURL := cfg.manifestURL()
@@ -690,8 +690,6 @@ func (e *Engine) syncReleaseArtifacts() {
 		filepath.Join(exeDir(), "mukhosransk-"+launcherVersion+".jar"),
 		filepath.Join(exeDir(), "dist", "mukhosransk-"+launcherVersion+".jar"),
 		filepath.Join(exeDir(), "dist", "mukhosransk.jar"),
-		filepath.Join(exeDir(), "realvisuals-1.0.0.jar"),
-		filepath.Join(exeDir(), "dist", "realvisuals-1.0.0.jar"),
 	}
 	for _, c := range candidates {
 		if st, err := os.Stat(c); err == nil && !st.IsDir() {

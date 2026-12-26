@@ -1,11 +1,11 @@
-# Быстрая загрузка проекта RealLyVisuals на GitHub и запуск сборки.
-# Использование (из папки RealLyVisuals):
-#   .\scripts\push-to-github.ps1 -RepoUrl https://github.com/ваш-ник/RealLyVisuals.git -Tag v1.0.0
+# Быстрая загрузка проекта Mukhosransk на GitHub и запуск сборки.
+# Использование (из папки Mukhosransk):
+#   .\scripts\push-to-github.ps1 -RepoUrl https://github.com/ваш-ник/Mukhosransk.git -Tag v1.0.0
 param(
     [Parameter(Mandatory = $true)] [string]$RepoUrl,
     [string]$Tag = "v1.0.0",
     [string]$Branch = "main",
-    [string]$CommitMessage = "RealLyVisuals: launcher + client 1.21.11"
+    [string]$CommitMessage = "Mukhosransk: launcher + client 1.21.11"
 )
 
 $ErrorActionPreference = "Stop"
@@ -29,7 +29,7 @@ if (Test-Path (Join-Path $root ".gitignore")) {
 }
 
 git add .
-git -c user.name="RealLyVisuals" -c user.email="realvisuals@users.noreply.github.com" commit -m $CommitMessage
+git -c user.name="Mukhosransk" -c user.email="KillerKC2@users.noreply.github.com" commit -m $CommitMessage
 if ($LASTEXITCODE -ne 0) { Write-Host "Нечего коммитить или коммит не удался — продолжаю." }
 
 $remotes = git remote

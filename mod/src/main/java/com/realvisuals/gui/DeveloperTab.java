@@ -93,7 +93,7 @@ public final class DeveloperTab {
         y = hint(ctx, tr, left, y, "При включении серверный пак не применяется, а на экране появляется кнопка «Не применять» — кика нет.", rw, vt, vb);
         y = toggleRow(host, ctx, tr, "Кастомное небо из ресурспака (sky.json)", left, y, rw, mouseX, mouseY, vt, vb,
                 AdminConfig.customSky, () -> AdminConfig.customSky = !AdminConfig.customSky);
-        y = hint(ctx, tr, left, y, "Ресурспак: assets/realvisuals/sky/sky.json (top/horizon/duration). Активно: " + com.realvisuals.core.CustomSky.sourcePack(), rw, vt, vb);
+        y = hint(ctx, tr, left, y, "Ресурспак кастомного неба: sky.json (top/horizon/duration). Активно: " + com.realvisuals.core.CustomSky.sourcePack(), rw, vt, vb);
         y += 12;
 
         // 7. Локальное время

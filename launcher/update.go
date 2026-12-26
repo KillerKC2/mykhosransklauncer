@@ -224,7 +224,7 @@ func (u *UI) applyUpdate(assets []ghAsset) (bool, error) {
 	for i, a := range assets {
 		n := strings.ToLower(a.Name)
 		if strings.HasSuffix(n, ".exe") && !strings.Contains(n, "setup") && !strings.Contains(n, "install") &&
-			(strings.Contains(n, "mukhosransk") || strings.Contains(n, "realvisuals")) {
+			strings.Contains(n, "mukhosransk") {
 			exeIdx = i
 			break
 		}

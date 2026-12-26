@@ -6,7 +6,7 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'RealLyVisuals'
+rootProject.name = 'MukhosranskClient'
 
 include 'mod'
 include 'module-template'

@@ -109,7 +109,7 @@ public final class ConfigManager {
                 }
             }
         } catch (Exception e) {
-            com.realvisuals.RealLyVisualsClient.LOGGER.error("[Мухосранск клиент] Не удалось прочитать конфиг", e);
+            com.realvisuals.MukhosranskClient.LOGGER.error("[Мухосранск клиент] Не удалось прочитать конфиг", e);
         } finally {
             loading = false;
         }
@@ -153,7 +153,7 @@ public final class ConfigManager {
             Files.writeString(tmp, GSON.toJson(root), StandardCharsets.UTF_8);
             Files.move(tmp, configFile(), StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) {
-            com.realvisuals.RealLyVisualsClient.LOGGER.error("[Мухосранск клиент] Не удалось сохранить конфиг", e);
+            com.realvisuals.MukhosranskClient.LOGGER.error("[Мухосранск клиент] Не удалось сохранить конфиг", e);
         }
     }
 }

@@ -62,7 +62,7 @@ public final class SkinManager {
                 }
             }
         } catch (Throwable t) {
-            com.realvisuals.RealLyVisualsClient.LOGGER.warn("[Мухосранск клиент] Skins init: {}", t.toString());
+            com.realvisuals.MukhosranskClient.LOGGER.warn("[Мухосранск клиент] Skins init: {}", t.toString());
         }
     }
 
@@ -228,7 +228,7 @@ public final class SkinManager {
             textures = st;
             loading = false;
         } catch (Throwable t) {
-            com.realvisuals.RealLyVisualsClient.LOGGER.warn("[Мухосранск клиент] Не удалось применить скин: {}", t.toString());
+            com.realvisuals.MukhosranskClient.LOGGER.warn("[Мухосранск клиент] Не удалось применить скин: {}", t.toString());
             textures = null;
             loading = false;
         }

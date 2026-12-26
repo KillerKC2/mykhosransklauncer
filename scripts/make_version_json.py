@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Генерирует version.json для релиза RealLyVisuals.
+"""Генерирует version.json для релиза Mukhosransk.
 
 Использование:
-  python scripts/make_version_json.py --release-dir release --tag v1.0.0 --repo user/RealLyVisuals
+  python scripts/make_version_json.py --release-dir release --tag v1.0.0 --repo user/Mukhosransk
 """
 import argparse
 import glob

@@ -1,6 +1,6 @@
 package com.realvisuals.gui;
 
-/** Палитра интерфейса RealLyVisuals. Значения меняются через ThemeManager. */
+/** Палитра интерфейса «Мухосранск». Значения меняются через ThemeManager. */
 public final class Theme {
     private Theme() {
     }

@@ -61,11 +61,11 @@ func initLogo() {
 			return
 		}
 		bi := bitmapInfoHeader{
-			biSize:      40,
-			biWidth:     int32(w),
-			biHeight:    int32(-h), // top-down DIB
-			biPlanes:    1,
-			biBitCount:  32,
+			biSize:        40,
+			biWidth:       int32(w),
+			biHeight:      int32(-h), // top-down DIB
+			biPlanes:      1,
+			biBitCount:    32,
 			biCompression: 0,
 		}
 		hdcScreen, _, _ := pGetDC.Call(0)
@@ -128,7 +128,7 @@ func drawLogo(hdc uintptr, x, y, size int32) {
 
 // loadAppIcons загружает HICON из встроенного ICO (через временный файл) для окна и панели задач.
 func loadAppIcons() {
-	path := filepath.Join(os.TempDir(), "realvisuals-logo.ico")
+	path := filepath.Join(os.TempDir(), "mukhosransk-logo.ico")
 	if err := os.WriteFile(path, logoICO, 0o644); err != nil {
 		return
 	}

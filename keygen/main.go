@@ -168,7 +168,7 @@ func showPublic(pubPath string) {
 	fmt.Println("Строка для launcher/pubkey.go:")
 	fmt.Printf("  const licensePublicKey = %q\n", pub)
 	fmt.Println("Или пересборка лаунчера с ключом:")
-	fmt.Printf("  go build -ldflags \"-X main.licensePublicKey=%s\" -o RealLyVisuals.exe .\n", pub)
+	fmt.Printf("  go build -ldflags \"-X main.licensePublicKey=%s\" -o keygen.exe .\n", pub)
 }
 
 func makeKey(priv ed25519.PrivateKey, days int) (string, time.Time, string) {

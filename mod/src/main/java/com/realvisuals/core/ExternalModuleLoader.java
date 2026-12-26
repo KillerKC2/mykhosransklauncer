@@ -2,7 +2,7 @@ package com.realvisuals.core;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.realvisuals.RealLyVisualsClient;
+import com.realvisuals.MukhosranskClient;
 import com.realvisuals.api.Module;
 import com.realvisuals.api.ModuleMeta;
 
@@ -144,7 +144,7 @@ public final class ExternalModuleLoader {
             }
         }
         if (!entries.isEmpty()) {
-            RealLyVisualsClient.LOGGER.info("[Мухосранск клиент] Внешних модулей загружено: {} из {}",
+            MukhosranskClient.LOGGER.info("[Мухосранск клиент] Внешних модулей загружено: {} из {}",
                     REPORT.stream().filter(r -> r.ok).count(), entries.size());
         }
         ConfigManager.load();
@@ -473,9 +473,9 @@ public final class ExternalModuleLoader {
     private static void addReport(String file, String id, String name, String version, String author, boolean ok, String message) {
         REPORT.add(new LoadedModule(file, id, name, version, author, ok, message));
         if (ok) {
-            RealLyVisualsClient.LOGGER.info("[Мухосранск клиент] Модуль загружен: {} v{} ({})", name, version, file);
+            MukhosranskClient.LOGGER.info("[Мухосранск клиент] Модуль загружен: {} v{} ({})", name, version, file);
         } else {
-            RealLyVisualsClient.LOGGER.warn("[Мухосранск клиент] Модуль не загружен ({}): {}", file, message);
+            MukhosranskClient.LOGGER.warn("[Мухосранск клиент] Модуль не загружен ({}): {}", file, message);
         }
     }
 }

@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Config лаунчера. Хранится в %APPDATA%\RealLyVisuals\launcher.json.
+// Config лаунчера. Хранится в %APPDATA%\MukhosranskClient\launcher.json.
 type Config struct {
 	Nickname    string   `json:"nickname"`
 	GameDir     string   `json:"gameDir"`
@@ -33,7 +33,7 @@ const (
 
 const (
 	appDataName    = "MukhosranskClient"
-	legacyDataName = "RealLyVisuals"
+	legacyDataName = "MukhosranskClientOld"
 )
 
 func baseAppDataDir() string {
@@ -46,7 +46,7 @@ func baseAppDataDir() string {
 }
 
 // appDataDir — папка данных лаунчера. При первом запуске переносит данные
-// старого имени (%APPDATA%\RealLyVisuals), чтобы сохранить настройки, лицензию,
+// старого имени, чтобы сохранить настройки, лицензию,
 // миры и моды.
 func appDataDir() string {
 	base := baseAppDataDir()

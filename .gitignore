@@ -7,7 +7,6 @@ bin/
 .idea/
 .vscode/
 *.log
-launcher/RealLyVisuals.exe
 dist/
 modules-src/**/libs/*.jar
 module-template/libs/*.jar
