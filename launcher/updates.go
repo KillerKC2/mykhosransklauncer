@@ -24,9 +24,6 @@ func (u *UI) updatesRepo() string {
 	if repo == "" {
 		repo = normalizeRepo(u.cfg.Repo)
 	}
-	if repo == "" {
-		repo = defaultRepo
-	}
 	return repo
 }
 

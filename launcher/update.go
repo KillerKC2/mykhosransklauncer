@@ -95,9 +95,6 @@ func (u *UI) startUpdateCheck(silent bool) {
 	if repo == "" {
 		repo = strings.TrimSpace(u.cfg.Repo)
 	}
-	if repo == "" {
-		repo = defaultRepo
-	}
 	u.updChecking = true
 	u.updErr = false
 	if !silent {

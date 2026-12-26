@@ -10,22 +10,22 @@ import (
 
 // Config лаунчера. Хранится в %APPDATA%\RealLyVisuals\launcher.json.
 type Config struct {
-	Nickname    string   `json:"nickname"`
-	GameDir     string   `json:"gameDir"`
-	RAMMB       int      `json:"ramMb"`
-	Repo        string   `json:"repo"`        // owner/repo на GitHub, откуда берётся релиз клиента
-	ManifestURL string   `json:"manifestUrl"` // если задан — используется вместо URL релиза GitHub
-	JavaPath    string   `json:"javaPath"`    // необязательно: путь к javaw.exe
-	MCVersion   string   `json:"mcVersion"`   // по умолчанию 1.21.11
-	IPBypass    bool     `json:"ipBypass"`    // «Обход IP»: трафик игры через SOCKS5-прокси
-	ProxyIndex  int      `json:"proxyIndex"`  // индекс последнего использованного прокси (ротация при вкл/выкл)
-	ProxyList   []string `json:"proxyList"`   // резервный список прокси, если нет proxies.txt
+	Nickname    string `json:"nickname"`
+	GameDir     string `json:"gameDir"`
+	RAMMB       int    `json:"ramMb"`
+	Repo        string `json:"repo"`        // owner/repo на GitHub, откуда берётся релиз клиента
+	ManifestURL string `json:"manifestUrl"` // если задан — используется вместо URL релиза GitHub
+	JavaPath    string `json:"javaPath"`    // необязательно: путь к javaw.exe
+	MCVersion   string `json:"mcVersion"`   // по умолчанию 1.21.11
+	IPBypass    bool     `json:"ipBypass"`   // «Обход IP»: трафик игры через SOCKS5-прокси
+	ProxyIndex  int      `json:"proxyIndex"` // индекс последнего использованного прокси (ротация при вкл/выкл)
+	ProxyList   []string `json:"proxyList"`  // резервный список прокси, если нет proxies.txt
 }
 
 const (
 	defaultMCVersion    = "1.21.11"
-	defaultFabricLoader = ""                             // выбирается автоматически (последний стабильный с meta.fabricmc.net)
-	defaultRepo         = "KillerKC2/mykhosransklauncer" // встроенный GitHub-репозиторий обновлений
+	defaultFabricLoader = "" // выбирается автоматически (последний стабильный с meta.fabricmc.net)
+	defaultRepo         = "" // GitHub-репозиторий (ник/репо) задаётся в настройках лаунчера
 	defaultRAM          = 2048
 	minRAM              = 1024
 	maxRAM              = 8192
@@ -68,9 +68,9 @@ func configPath() string {
 
 func defaultConfig() *Config {
 	return &Config{
-		Nickname:   "Player",
-		GameDir:    filepath.Join(appDataDir(), "game"),
-		RAMMB:      defaultRAM,
+		Nickname:  "Player",
+		GameDir:   filepath.Join(appDataDir(), "game"),
+		RAMMB:     defaultRAM,
 		Repo:       defaultRepo,
 		MCVersion:  defaultMCVersion,
 		ProxyIndex: -1,
@@ -85,9 +85,6 @@ func loadConfig() *Config {
 	}
 	if cfg.MCVersion == "" {
 		cfg.MCVersion = defaultMCVersion
-	}
-	if strings.TrimSpace(cfg.Repo) == "" {
-		cfg.Repo = defaultRepo
 	}
 	// путь к игре мог остаться от старого имени папки данных — перенаправляем
 	oldBase := filepath.Join(baseAppDataDir(), legacyDataName)
