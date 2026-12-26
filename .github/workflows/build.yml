@@ -43,7 +43,8 @@ jobs:
         run: |
           set -e
           mkdir -p release
-          cp mod/build/libs/mukhosransk-*.jar release/mukhosransk.jar
+          jar=$(ls mod/build/libs/mukhosransk-*.jar | grep -v -- '-dev.jar' | grep -v -- '-sources.jar' | head -n1)
+          cp "$jar" release/mukhosransk.jar
           if [ -f UPDATES.md ]; then cp UPDATES.md release/UPDATES.md; fi
           for p in module-template modules-src/*; do
             [ -f "$p/build.gradle" ] || continue
