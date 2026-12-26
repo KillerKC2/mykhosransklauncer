@@ -9,7 +9,7 @@
 | A | B | C | D | E |
 |---|---|---|---|---|
 | key | expires | hwid | created | active |
-| RLV-XXXX-XXXX-XXXX-XXXX | forever или 2026-12-31 | | 25.12.2026 | TRUE |
+| MUKH-XXXX-XXXX-XXXX-XXXX | forever или 2026-12-31 | | 25.12.2026 | TRUE |
 
 **Admins**
 | A | B |
@@ -30,13 +30,13 @@
 Открой в браузере:
 
 - Активация/проверка ключа:
-  `.../exec?action=validate&key=RLV-XXXX-XXXX-XXXX-XXXX&hwid=TEST-PC`
+  `.../exec?action=validate&key=MUKH-XXXX-XXXX-XXXX-XXXX&hwid=TEST-PC`
 - Список ключей (админ):
   `.../exec?action=admin&token=ТВОЙ_ТОКЕН&op=list`
 - Создать ключ (админ):
   `.../exec?action=admin&token=ТВОЙ_ТОКЕН&op=create&expires=forever`
 - Выключить ключ (админ):
-  `.../exec?action=admin&token=ТВОЙ_ТОКЕН&op=set_active&key=RLV-...&active=false`
+  `.../exec?action=admin&token=ТВОЙ_ТОКЕН&op=set_active&key=MUKH-...&active=false`
 
 ## 4. Google Sites
 1. Создай сайт на `sites.google.com`.

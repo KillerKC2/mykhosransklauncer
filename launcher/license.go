@@ -18,7 +18,9 @@ type License struct {
 	Key     string
 	ID      string
 	Expires time.Time
-	Forever bool // бесплатный ключ free — действует навсегда и не отвязывается
+	Forever bool   // бесплатный ключ free или бессрочный ключ сайта — действует навсегда
+	Online  bool   // ключ сайта (MUKH-XXXX-XXXX-XXXX-XXXX), проверяется через Apps Script
+	HWID    string // привязка онлайн-ключа к устройству
 }
 
 // freeKey — бесплатный ключ: активирует лицензию навсегда, отвязать/удалить его нельзя.
@@ -79,12 +81,22 @@ func loadStoredLicense() (*License, error) {
 	if err != nil {
 		return nil, errors.New("лицензия не активирована")
 	}
-	return parseLicenseKey(string(data))
+	s := strings.TrimSpace(string(data))
+	if strings.HasPrefix(s, "{") {
+		return loadStoredOnlineLicense(s)
+	}
+	if isOnlineKeyFormat(s) {
+		return activateOnlineKey(s)
+	}
+	return parseLicenseKey(s)
 }
 
 func saveLicense(lic *License) error {
 	if err := os.MkdirAll(appDataDir(), 0o755); err != nil {
 		return err
+	}
+	if lic.Online {
+		return saveOnlineLicense(lic)
 	}
 	return os.WriteFile(licensePath(), []byte(lic.Key), 0o600)
 }
@@ -105,8 +117,14 @@ func removeLicense() error {
 }
 
 // activateKey проверяет ключ и сохраняет его в %APPDATA%\MukhosranskClient\license.dat.
+// Ключи сайта (MUKH-XXXX-XXXX-XXXX-XXXX) проверяются онлайн через Apps Script,
+// ключ free и старые подписанные Ed25519-ключи — офлайн.
 func activateKey(key string) (*License, error) {
-	lic, err := parseLicenseKey(key)
+	s := strings.TrimSpace(key)
+	if isOnlineKeyFormat(s) {
+		return activateOnlineKey(s)
+	}
+	lic, err := parseLicenseKey(s)
 	if err != nil {
 		return nil, err
 	}

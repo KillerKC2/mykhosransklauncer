@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const launcherVersion = "2.3.1"
+const launcherVersion = "2.3.2"
 
 func main() {
 	// Режим самообновления: новый exe ждёт выхода старого, подменяет его и запускает заново.
@@ -63,6 +63,21 @@ func main() {
 				fmt.Printf("Ключ «%s» активирован навсегда (ID %s) — он не отвязывается\n", lic.Key, lic.ID)
 			} else {
 				fmt.Printf("Ключ активирован. Действует до %s (ID %s)\n", lic.Expires.Format("02.01.2006"), lic.ID)
+			}
+			return
+		case "--hwid":
+			fmt.Println(machineHWID())
+			return
+		case "--license":
+			lic, err := loadStoredLicense()
+			if err != nil {
+				fmt.Println("Лицензия не активна:", err)
+				os.Exit(1)
+			}
+			if lic.Forever {
+				fmt.Printf("Лицензия активна: навсегда (ID %s)\n", lic.ID)
+			} else {
+				fmt.Printf("Лицензия активна до %s (ID %s)\n", lic.Expires.Format("02.01.2006"), lic.ID)
 			}
 			return
 		case "--unbind":

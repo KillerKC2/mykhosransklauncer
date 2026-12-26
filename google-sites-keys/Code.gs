@@ -71,7 +71,7 @@ function isAdmin_(token) {
 function newKey_() {
   var s = '';
   for (var i = 0; i < 4; i++) s += Utilities.getUuid().replace(/-/g, '').substring(0, 4).toUpperCase();
-  return 'RLV-' + s.match(/.{1,4}/g).join('-');
+  return 'MUKH-' + s.match(/.{1,4}/g).join('-');
 }
 
 function handle_(p) {
@@ -125,10 +125,11 @@ function handle_(p) {
       }
       if (sub === 'set_active') {
         var rr = ks.getDataRange().getValues();
+        var act = p.active === true || String(p.active).toLowerCase() === 'true';
         for (var k = 1; k < rr.length; k++) {
           if (String(rr[k][0]) === String(p.key || '')) {
-            ks.getRange(k + 1, 5).setValue(!!p.active);
-            return json_({ok:true, key:p.key, active:!!p.active});
+            ks.getRange(k + 1, 5).setValue(act);
+            return json_({ok:true, key:p.key, active:act});
           }
         }
         return json_({ok:false, error:'not_found'});

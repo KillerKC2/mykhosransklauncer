@@ -32,6 +32,7 @@ var (
 	pGetMessageW            = user32.NewProc("GetMessageW")
 	pTranslateMessage       = user32.NewProc("TranslateMessage")
 	pDispatchMessageW       = user32.NewProc("DispatchMessageW")
+	pPostMessageW           = user32.NewProc("PostMessageW")
 	pDefWindowProcW         = user32.NewProc("DefWindowProcW")
 	pPostQuitMessage        = user32.NewProc("PostQuitMessage")
 	pSetTimer               = user32.NewProc("SetTimer")
@@ -136,6 +137,7 @@ const (
 	wmLButtonUp     = 0x0202
 	wmMouseMove     = 0x0200
 	wmMouseWheel    = 0x020A
+	wmKeyDone       = 0x8001 // WM_APP+1: завершена проверка ключа активации
 
 	wsOverlapped  = 0x00000000
 	wsCaption     = 0x00C00000
@@ -319,6 +321,10 @@ type UI struct {
 	keyMsg     string
 	keyMsgErr  bool
 	licMsg     string
+	keyMu      sync.Mutex
+	keyBusy    bool
+	keyResult  *License
+	keyResErr  string
 
 	// каталог модов
 	catMu        sync.Mutex
@@ -701,6 +707,10 @@ func wndProc(hwnd uintptr, message uintptr, wParam, lParam uintptr) uintptr {
 	case wmTimer:
 		u.onTimer(hwnd)
 		return 0
+	case wmKeyDone:
+		u.applyKeyResult()
+		pInvalidateRect.Call(hwnd, 0, 0)
+		return 0
 	case wmMouseMove:
 		u.mouseX = int32(int16(lParam & 0xFFFF))
 		u.mouseY = int32(int16((lParam >> 16) & 0xFFFF))
@@ -885,7 +895,13 @@ func (u *UI) busyNow() bool {
 	u.chMu.Lock()
 	chb := u.chBusy
 	u.chMu.Unlock()
-	return chb
+	if chb {
+		return true
+	}
+	u.keyMu.Lock()
+	kb := u.keyBusy
+	u.keyMu.Unlock()
+	return kb
 }
 
 func (u *UI) goTo(screen int) {
@@ -1049,10 +1065,46 @@ func (u *UI) doActivate() {
 		u.keyMsgErr = true
 		return
 	}
-	lic, err := activateKey(key)
-	if err != nil {
-		u.keyMsg = "Ключ отклонён: " + err.Error()
+	u.keyMu.Lock()
+	if u.keyBusy {
+		u.keyMu.Unlock()
+		return
+	}
+	u.keyBusy = true
+	u.keyResult = nil
+	u.keyResErr = ""
+	u.keyMu.Unlock()
+	u.keyMsg = "Проверяю ключ..."
+	u.keyMsgErr = false
+	go func(k string) {
+		lic, err := activateKey(k)
+		u.keyMu.Lock()
+		u.keyBusy = false
+		if err != nil {
+			u.keyResErr = err.Error()
+			u.keyResult = nil
+		} else {
+			u.keyResErr = ""
+			u.keyResult = lic
+		}
+		u.keyMu.Unlock()
+		if u.hwnd != 0 {
+			pPostMessageW.Call(u.hwnd, wmKeyDone, 0, 0)
+		}
+	}(key)
+}
+
+// applyKeyResult применяет результат проверки ключа в UI-потоке.
+func (u *UI) applyKeyResult() {
+	u.keyMu.Lock()
+	lic, errText := u.keyResult, u.keyResErr
+	u.keyMu.Unlock()
+	if errText != "" {
+		u.keyMsg = "Ключ отклонён: " + errText
 		u.keyMsgErr = true
+		return
+	}
+	if lic == nil {
 		return
 	}
 	u.licensed = true

@@ -18,4 +18,5 @@ installer/payload/*.exe
 keys.txt
 keygen/keys/
 dist/keys/
+google-sites-keys/admin_token.txt
 

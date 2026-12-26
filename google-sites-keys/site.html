@@ -48,7 +48,7 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}tr:hover td{backgr
     <h2>У меня есть ключ</h2>
     <div class="small">Ключ привязывается к устройству (HWID). Срок действия проверяет сервер.</div>
     <label>Ключ активации</label>
-    <div class="row"><input class="grow" id="act-key" placeholder="RLV-XXXX-XXXX-XXXX-XXXX" autocomplete="off">
+    <div class="row"><input class="grow" id="act-key" placeholder="MUKH-XXXX-XXXX-XXXX-XXXX" autocomplete="off">
     <button class="primary" onclick="activate()">Проверить и активировать</button></div>
     <label>HWID устройства</label>
     <div class="row"><input class="grow" id="act-hwid" readonly><button onclick="regenHwid()">Новый HWID</button></div>
@@ -84,7 +84,7 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}tr:hover td{backgr
 
 <script>
 // ВСТАВЬ URL СВОЕГО ВЕБ-ПРИЛОЖЕНИЯ Google Apps Script (заканчивается на /exec)
-const API_URL = "https://script.google.com/macros/s/ВСТАВЬ_ЗДЕСЬ_ID/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzrWw4YVpePXzK6Hg2EXvnc_M20untkdd0L-oikGgq1fGWYWuBDz4v63c3SxJf4VVp-/exec";
 
 function jsonp(params, cb){
   const cbName = "cb_" + Math.random().toString(36).slice(2) + Date.now();
@@ -152,8 +152,12 @@ function renderKeys(rows){
     const td=tr.children[4];
     const b1=document.createElement("button"); b1.textContent=active?"Выключить":"Включить"; b1.style.marginRight="6px";
     b1.onclick=function(){ setActive(key, !active); };
-    const b2=document.createElement("button"); b2.className="danger"; b2.textContent="Удалить";
-    b2.onclick=function(){ if(confirm("Удалить ключ "+key+"?")) delKey(key); };
+    const b2=document.createElement("button"); b2.className="danger"; b2.textContent="Удалить"; b2.dataset.armed="0";
+    b2.onclick=function(){
+      if(b2.dataset.armed==="1"){ delKey(key); return; }
+      b2.dataset.armed="1"; b2.textContent="Точно удалить?";
+      setTimeout(function(){ if(document.body.contains(b2)){ b2.dataset.armed="0"; b2.textContent="Удалить"; } }, 3500);
+    };
     td.appendChild(b1); td.appendChild(b2);
     tb.appendChild(tr);
   });

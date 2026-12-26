@@ -448,7 +448,7 @@ func (u *UI) drawActivation(hdc uintptr, w, h int32) {
 	keyText := string(u.keyInput)
 	innerW := kf.right - kf.left - 28
 	if keyText == "" {
-		drawText(hdc, "MUKH-XXXXX-XXXXX-…   (вставьте Ctrl+V)", kf.left+14, kf.top, innerW, kf.bottom-kf.top, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
+		drawText(hdc, "MUKH-XXXX-XXXX-XXXX-XXXX   (вставьте Ctrl+V)", kf.left+14, kf.top, innerW, kf.bottom-kf.top, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
 	} else {
 		shown := keyText
 		for textWidth(hdc, shown, u.fontValue) > innerW-14 && len(shown) > 6 {
@@ -473,7 +473,7 @@ func (u *UI) drawActivation(hdc uintptr, w, h int32) {
 		}
 		drawText(hdc, u.keyMsg, c.left+44, l.actBtn.bottom+14, cw-88, 40, u.fontSub, msgCol, dtLeft|dtVCenter|dtWordBreak|dtNoPrefix)
 	}
-	drawText(hdc, "Ключ проверяется офлайн по подписи Ed25519 и сохраняется в %APPDATA%\\MukhosranskClient\\license.dat", c.left+44, c.bottom-54, cw-88, 18, u.fontSub, colTextMut, dtCenter|dtVCenter|dtSingleLine|dtEndEllipsis|dtNoPrefix)
+	drawText(hdc, "Ключ проверяется через сайт ключей и сохраняется в %APPDATA%\\MukhosranskClient\\license.dat", c.left+44, c.bottom-54, cw-88, 18, u.fontSub, colTextMut, dtCenter|dtVCenter|dtSingleLine|dtEndEllipsis|dtNoPrefix)
 	drawText(hdc, appNameEn+" v"+launcherVersion, c.left+44, c.bottom-30, cw-88, 18, u.fontSub, colTextMut, dtCenter|dtVCenter|dtSingleLine)
 }
 

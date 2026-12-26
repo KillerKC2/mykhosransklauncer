@@ -1,6 +1,6 @@
 # Мухосранск клиент — лаунчер с лицензией + визуальный клиент для Minecraft 1.21.11 (Fabric)
 
-Лаунчер на Go (один `.exe`, активация по ключам Ed25519, автодокачивание и самовосстановление) и мод-клиент «Мухосранск» с HUD-модулями, редактором HUD, RGB-палитрой, темами, анимациями, системой скинов и кастомными модулями из jar.
+Лаунчер на Go (один `.exe`, активация по ключам сайта `MUKH-XXXX-XXXX-XXXX-XXXX` с онлайн-проверкой и привязкой к HWID, автодокачивание и самовосстановление) и мод-клиент «Мухосранск» с HUD-модулями, редактором HUD, RGB-палитрой, темами, анимациями, системой скинов и кастомными модулями из jar.
 
 Репозиторий: https://github.com/KillerKC2/mykhosransklauncer
 
@@ -10,8 +10,8 @@
 MukhosranskClient/
 ├─ .github/workflows/build.yml   — CI: Gradle (мод/модули) + Go (лаунчер, установщик, keygen) + GitHub Release
 ├─ launcher/                     — лаунчер (Go, Win32 GDI, без внешних зависимостей)
-│  ├─ main.go                    — точка входа: GUI, --version, --key <КЛЮЧ>, --play, --check-update
-│  ├─ license.go, pubkey.go      — проверка ключей Ed25519, license.dat, встроенный публичный ключ
+│  ├─ main.go                    — точка входа: GUI, --version, --key <КЛЮЧ>, --hwid, --license, --play, --check-update
+│  ├─ license.go, online_license.go, pubkey.go — ключи сайта (онлайн, HWID), ключи Ed25519/free (офлайн), license.dat
 │  ├─ ui.go, ui_screens.go       — тёмное окно, активация, настройки, проверка обновлений, «ИГРАТЬ» / «БЕЗ КЛИЕНТА»
 │  ├─ engine.go, mcmeta.go       — запуск Minecraft/Fabric, принудительное обновление клиента, ванильный режим
 │  ├─ repair.go                  — автоочистка дублей модов, диагностика крашей, авторемонт
@@ -35,7 +35,7 @@ MukhosranskClient/
 
 ## Возможности лаунчера
 
-- Активация по ключу Ed25519 (`--key`, `--unbind`), экран активации, срок действия в шапке.
+- Активация по ключу сайта (`MUKH-XXXX-XXXX-XXXX-XXXX`, проверка через Apps Script и привязка к HWID); ключ `free` и старые ключи Ed25519 поддерживаются офлайн (`--key`, `--unbind`, `--hwid`, `--license`), срок действия в шапке.
 - Выбор ника, ОЗУ, папки игры; кнопки «Папка игры» и «Папка mods».
 - **«ИГРАТЬ»** — запуск с визуальным клиентом. Если вышел новый релиз на GitHub — лаунчер принудительно обновляет себя и клиент и перезапускается.
 - **«БЕЗ КЛИЕНТА»** — запуск Minecraft без визуального клиента (mukhosransk.jar временно отключается).
@@ -68,6 +68,8 @@ MukhosranskClient/
 
 - `MukhosranskLauncher.exe --key <КЛЮЧ>` — активировать ключ
 - `--unbind` — отвязать ключ
+- `--hwid` — показать HWID устройства
+- `--license` — проверить сохранённую лицензию
 - `--play [--no-wait]` — запуск без GUI (нужна активация)
 - `--check-update [репо]` — проверить обновления
 - `--search <modrinth|curseforge> <запрос>`, `--install ...`, `--get ...`, `--top` — каталог модов
@@ -85,3 +87,5 @@ CI `.github/workflows/build.yml` собирает мод, модули, лаун
 ## Ключи и сайт для Google Sites
 
 Готовые файлы в `google-sites-keys/`: `Code.gs` (Apps Script + JSONP), `site.html` (активация и админ-панель), `README.md` (пошаговая инструкция). Публикуй `Code.gs` как веб-приложение, вставь URL в `API_URL` в `site.html`, затем встрой `site.html` на Google Sites через «Встроить → HTML».
+
+Опубликованный сайт: https://sites.google.com/view/mukhosransk-keys — админ-панель создаёт ключи `MUKH-XXXX-XXXX-XXXX-XXXX`, лаунчер проверяет их через тот же Apps Script (`launcher/online_license.go`) и привязывает к HWID.
