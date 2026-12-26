@@ -314,9 +314,10 @@ type UI struct {
 	bgW, bgH      int32
 
 	// лицензия
-	licensed   bool
-	licenseExp time.Time
-	licenseID  string
+	licensed    bool
+	licenseExp  time.Time
+	licenseID   string
+	licenseRole string
 	keyInput   []rune
 	keyMsg     string
 	keyMsgErr  bool
@@ -547,6 +548,7 @@ func runUI(cfg *Config, eng *Engine) {
 		u.licensed = true
 		u.licenseExp = lic.Expires
 		u.licenseID = lic.ID
+		u.licenseRole = normalizeRole(lic.Role)
 	} else {
 		u.screen = scrActivation
 	}
@@ -1110,6 +1112,7 @@ func (u *UI) applyKeyResult() {
 	u.licensed = true
 	u.licenseExp = lic.Expires
 	u.licenseID = lic.ID
+	u.licenseRole = normalizeRole(lic.Role)
 	u.keyMsg = ""
 	u.keyInput = nil
 	u.keyMsgErr = false
@@ -1125,6 +1128,7 @@ func (u *UI) doUnlink() {
 	u.licensed = false
 	u.licenseExp = time.Time{}
 	u.licenseID = ""
+	u.licenseRole = ""
 	u.keyInput = nil
 	u.keyMsg = "Ключ отвязан. Введите новый ключ активации."
 	u.keyMsgErr = false

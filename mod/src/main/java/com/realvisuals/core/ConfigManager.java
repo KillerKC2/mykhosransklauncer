@@ -113,6 +113,7 @@ public final class ConfigManager {
         } finally {
             loading = false;
         }
+        LicenseRole.enforce();
     }
 
     public static void save() {

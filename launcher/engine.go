@@ -306,6 +306,7 @@ func (e *Engine) startGame(withClient bool) (*exec.Cmd, error) {
 		"-Dminecraft.launcher.brand=MukhosranskClient",
 		"-Dminecraft.launcher.version="+launcherVersion,
 		"-Dmukhosransk.repo="+normalizeRepo(cfg.Repo),
+		"-Dmukhosransk.role="+storedLicenseRole(),
 		"-Djava.library.path="+nativesDir,
 	)
 	jvmArgs = append(jvmArgs, "-cp", strings.Join(classpath, string(os.PathListSeparator)))

@@ -9,6 +9,7 @@ import com.realvisuals.api.setting.DropdownSetting;
 import com.realvisuals.api.setting.Setting;
 import com.realvisuals.api.setting.SliderSetting;
 import com.realvisuals.core.AdminConfig;
+import com.realvisuals.core.LicenseRole;
 import com.realvisuals.core.ConfigManager;
 import com.realvisuals.core.ExternalModuleLoader;
 import com.realvisuals.core.IasIntegration;
@@ -268,7 +269,7 @@ public class ClickGuiScreen extends Screen {
             ctx.drawText(this.textRenderer, bindMsg, contentX + 4, contentY + contentH - 14, Theme.ACCENT, false);
         }
 
-        if (AdminConfig.consoleOpen) {
+        if (AdminConfig.consoleOpen && LicenseRole.canUseConsole()) {
             int cW = 250;
             int localRight = (int) toLocalX(this.width);
             int cX = panelX + panelW + 8;
@@ -349,7 +350,7 @@ public class ClickGuiScreen extends Screen {
         String lm = "M";
         ctx.drawText(this.textRenderer, lm, x + 6 + 10 - this.textRenderer.getWidth(lm) / 2, y + 12, Theme.ON_DARK, false);
         ctx.drawText(this.textRenderer, "Мухосранск", x + 32, y + 6, Theme.TEXT, false);
-        ctx.drawText(this.textRenderer, "клиент v2.3.2", x + 32, y + 17, Theme.TEXT_MUTED, false);
+        ctx.drawText(this.textRenderer, "клиент v2.3.3", x + 32, y + 17, Theme.TEXT_MUTED, false);
 
         java.util.List<SideItem> items = new java.util.ArrayList<>();
         for (Category c : Category.values()) {
@@ -405,7 +406,7 @@ public class ClickGuiScreen extends Screen {
                 devTab = false; configsTab = false; streamerTab = false; pythonTab = false; updatesTab = false; skinsTab = false; scroll = 0;
             }));
         }
-        if (AdminConfig.adminMode || AdminConfig.hackMode) {
+        if (AdminConfig.adminMode) {
             items.add(new SideItem(">_", "Python", pythonTab, () -> {
                 pythonTab = true; aiTab = false; gamesTab = false; resourceTab = false;
                 settingsTab = false; devTab = false; configsTab = false; streamerTab = false; updatesTab = false; skinsTab = false; scroll = 0;
@@ -499,7 +500,7 @@ public class ClickGuiScreen extends Screen {
         String initial = nick.isEmpty() ? "P" : nick.substring(0, 1).toUpperCase(Locale.ROOT);
         ctx.drawText(this.textRenderer, initial, x + 8 + 13 - this.textRenderer.getWidth(initial) / 2, py + 18, Theme.ON_DARK, false);
         ctx.drawText(this.textRenderer, RenderUtil.trim(this.textRenderer, nick, w - 52), x + 40, py + 11, Theme.TEXT, false);
-        ctx.drawText(this.textRenderer, "v2.3.2", x + 40, py + 23, Theme.TEXT_MUTED, false);
+        ctx.drawText(this.textRenderer, "v2.3.3", x + 40, py + 23, Theme.TEXT_MUTED, false);
     }
 
     private static String glyph(Category cat) {
@@ -535,15 +536,17 @@ public class ClickGuiScreen extends Screen {
         }
         ctx.drawText(this.textRenderer, "·  " + count + " " + Lang.t("модулей"), x + titleW + 8, y + 5, Theme.TEXT_MUTED, false);
 
-        int cbx = panelX + panelW - 14 - 150 - 30;
-        int cby = y;
-        boolean hovC = mouseX >= cbx && mouseX <= cbx + 24 && mouseY >= cby && mouseY <= cby + 24;
-        RenderUtil.roundedRect(ctx, cbx, cby, 24, 24, 7, AdminConfig.consoleOpen ? Theme.ACCENT : (hovC ? Theme.BG_ELEMENT_HOVER : 0xFF17171D));
-        ctx.drawText(this.textRenderer, ">_", cbx + 4, cby + 8, AdminConfig.consoleOpen ? Theme.ON_DARK : Theme.TEXT_DIM, false);
-        zone(cbx, cby, 24, 24, () -> {
-            AdminConfig.consoleOpen = !AdminConfig.consoleOpen;
-            ConfigManager.save();
-        });
+        if (LicenseRole.canUseConsole()) {
+            int cbx = panelX + panelW - 14 - 150 - 30;
+            int cby = y;
+            boolean hovC = mouseX >= cbx && mouseX <= cbx + 24 && mouseY >= cby && mouseY <= cby + 24;
+            RenderUtil.roundedRect(ctx, cbx, cby, 24, 24, 7, AdminConfig.consoleOpen ? Theme.ACCENT : (hovC ? Theme.BG_ELEMENT_HOVER : 0xFF17171D));
+            ctx.drawText(this.textRenderer, ">_", cbx + 4, cby + 8, AdminConfig.consoleOpen ? Theme.ON_DARK : Theme.TEXT_DIM, false);
+            zone(cbx, cby, 24, 24, () -> {
+                AdminConfig.consoleOpen = !AdminConfig.consoleOpen;
+                ConfigManager.save();
+            });
+        }
 
         int sw = 150;
         int sx = panelX + panelW - sw - 14;

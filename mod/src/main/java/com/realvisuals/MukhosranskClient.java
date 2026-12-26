@@ -6,6 +6,7 @@ import com.realvisuals.core.AdminConfig;
 import com.realvisuals.core.BotBridge;
 import com.realvisuals.core.ConfigManager;
 import com.realvisuals.core.ExternalModuleLoader;
+import com.realvisuals.core.LicenseRole;
 import com.realvisuals.core.ModuleManager;
 import com.realvisuals.core.ProxyManager;
 import com.realvisuals.core.StreamerState;
@@ -106,6 +107,7 @@ public class MukhosranskClient implements ClientModInitializer {
 
         // 2. Конфиг и внешние кастомные модули из config/mukhosransk/modules/*.jar
         ConfigManager.init();
+        LicenseRole.enforce();
         SkinManager.init();
         ExternalModuleLoader.reload();
         ProxyManager.onClientInit();

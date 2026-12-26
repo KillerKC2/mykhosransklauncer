@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const launcherVersion = "2.3.2"
+const launcherVersion = "2.3.3"
 
 func main() {
 	// Режим самообновления: новый exe ждёт выхода старого, подменяет его и запускает заново.
@@ -60,9 +60,9 @@ func main() {
 				os.Exit(1)
 			}
 			if lic.Forever {
-				fmt.Printf("Ключ «%s» активирован навсегда (ID %s) — он не отвязывается\n", lic.Key, lic.ID)
+				fmt.Printf("Ключ «%s» активирован навсегда · класс: %s (ID %s)\n", lic.Key, roleDisplayName(lic.Role), lic.ID)
 			} else {
-				fmt.Printf("Ключ активирован. Действует до %s (ID %s)\n", lic.Expires.Format("02.01.2006"), lic.ID)
+				fmt.Printf("Ключ активирован. Класс: %s. Действует до %s (ID %s)\n", roleDisplayName(lic.Role), lic.Expires.Format("02.01.2006"), lic.ID)
 			}
 			return
 		case "--hwid":
@@ -75,9 +75,9 @@ func main() {
 				os.Exit(1)
 			}
 			if lic.Forever {
-				fmt.Printf("Лицензия активна: навсегда (ID %s)\n", lic.ID)
+				fmt.Printf("Лицензия активна: навсегда · класс: %s (ID %s)\n", roleDisplayName(lic.Role), lic.ID)
 			} else {
-				fmt.Printf("Лицензия активна до %s (ID %s)\n", lic.Expires.Format("02.01.2006"), lic.ID)
+				fmt.Printf("Лицензия активна до %s · класс: %s (ID %s)\n", lic.Expires.Format("02.01.2006"), roleDisplayName(lic.Role), lic.ID)
 			}
 			return
 		case "--unbind":

@@ -34,6 +34,10 @@ public final class ClientCommands {
         String rest = parts.length > 1 ? parts[1].trim() : "";
         switch (cmd) {
             case "adminmode" -> {
+                if (!LicenseRole.isDeveloper()) {
+                    msg("Режим разработчика недоступен для этого класса ключа.");
+                    return true;
+                }
                 boolean was = AdminConfig.adminMode;
                 AdminConfig.setAdminMode(true);
                 msg(was
@@ -48,6 +52,10 @@ public final class ClientCommands {
                 return true;
             }
             case "hackmode" -> {
+                if (!LicenseRole.isCheat()) {
+                    msg("Чит-режим недоступен для этого класса ключа.");
+                    return true;
+                }
                 boolean off = !rest.isEmpty() && rest.split("\\s+")[0].toLowerCase(Locale.ROOT).matches("off|выкл|0|false");
                 MinecraftClient mc = MinecraftClient.getInstance();
                 if (off) {
@@ -71,8 +79,12 @@ public final class ClientCommands {
                 return true;
             }
             case "browser" -> {
+                if (!LicenseRole.isDeveloper()) {
+                    msg("Браузер доступен только на ключе разработчика или тестера.");
+                    return true;
+                }
                 if (!AdminConfig.adminMode) {
-                    msg("Браузер доступен только в админ-режиме: .adminmode");
+                    msg("Включи режим разработчика: .adminmode");
                     return true;
                 }
                 DevTools.openBrowser();
@@ -80,8 +92,12 @@ public final class ClientCommands {
                 return true;
             }
             case "py" -> {
+                if (!LicenseRole.isDeveloper()) {
+                    msg("Редактор Python доступен только на ключе разработчика или тестера.");
+                    return true;
+                }
                 if (!AdminConfig.adminMode) {
-                    msg("Редактор Python доступен только в админ-режиме: .adminmode");
+                    msg("Включи режим разработчика: .adminmode");
                     return true;
                 }
                 DevTools.openPythonEditor();
@@ -89,6 +105,10 @@ public final class ClientCommands {
                 return true;
             }
             case "ip" -> {
+                if (!LicenseRole.isDeveloper()) {
+                    msg("Обход IP доступен только на ключе разработчика или тестера.");
+                    return true;
+                }
                 String a = rest.isEmpty() ? "status" : rest.split("\\s+")[0].toLowerCase(Locale.ROOT);
                 switch (a) {
                     case "on" -> ProxyManager.enable(true);
@@ -508,6 +528,10 @@ public final class ClientCommands {
     }
 
     private static void cmdCosmetic(String rest) {
+        if (!LicenseRole.isDeveloper()) {
+            msg("Косметика доступна только на ключе разработчика или тестера.");
+            return;
+        }
         String[] a = rest.isEmpty() ? new String[0] : rest.split("\\s+", 2);
         if (a.length == 0) {
             msg("Косметика: wings=" + onOff(AdminConfig.wings) + ", hat=" + onOff(AdminConfig.hat) + ", mask=" + onOff(AdminConfig.mask)
@@ -533,6 +557,10 @@ public final class ClientCommands {
     }
 
     private static void cmdConsole(String rest) {
+        if (!LicenseRole.canUseConsole()) {
+            msg("Консоль доступна только на ключе разработчика, чит-ключе или тестера.");
+            return;
+        }
         Boolean b = rest.isEmpty() ? null : parseBool(rest.split("\\s+")[0]);
         AdminConfig.consoleOpen = b == null ? !AdminConfig.consoleOpen : b;
         ConfigManager.save();

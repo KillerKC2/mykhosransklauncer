@@ -619,7 +619,7 @@ func (u *UI) drawSettings(hdc uintptr, w, h int32) {
 	} else if !u.licenseExp.IsZero() {
 		expLine = "Действует до: " + u.licenseExp.Format("02.01.2006")
 	}
-	drawText(hdc, expLine+"   ·   ID: "+u.licenseID, lc.left+20, lc.top+42, lc.right-lc.left-40, 20, u.fontSub, colTextDim, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
+	drawText(hdc, expLine+"   ·   Класс: "+roleDisplayName(u.licenseRole)+"   ·   ID: "+u.licenseID, lc.left+20, lc.top+42, lc.right-lc.left-40, 20, u.fontSub, colTextDim, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
 	drawText(hdc, trimToWidth(hdc, "Файл: "+licensePath(), u.fontSub, lc.right-lc.left-40), lc.left+20, lc.top+66, lc.right-lc.left-40, 20, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine)
 	drawText(hdc, "Отвязка удаляет license.dat — затем можно ввести другой ключ.", lc.left+20, lc.top+92, lc.right-lc.left-40, 20, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
 

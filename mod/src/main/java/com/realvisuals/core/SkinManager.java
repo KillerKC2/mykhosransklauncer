@@ -178,7 +178,7 @@ public final class SkinManager {
         c.setConnectTimeout(10000);
         c.setReadTimeout(20000);
         c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "MukhosranskClient/2.3.2");
+        c.setRequestProperty("User-Agent", "MukhosranskClient/2.3.3");
         int code = c.getResponseCode();
         if (code < 200 || code >= 300) {
             c.disconnect();

@@ -29,6 +29,8 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}th,td{p
 th{color:var(--muted);font-size:11px;text-transform:uppercase}tr:hover td{background:#151a2a}
 .badge{padding:2px 8px;border-radius:999px;font-size:11px;background:#1a2433}.badge.on{background:#123622;color:var(--green)}.badge.off{background:#3a1c24;color:#ff9aa8}
 .hide{display:none}.small{font-size:12px;color:var(--muted)}code{background:#0c0f1a;padding:2px 6px;border-radius:6px;color:var(--cyan)}
+.role-sel{padding:6px 6px;font-size:12px;min-width:110px}
+.badge.role{background:#17243a;color:var(--cyan)}
 @media(max-width:700px){table{font-size:12px}th:nth-child(3),td:nth-child(3){display:none}}
 </style>
 </head>
@@ -69,6 +71,14 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}tr:hover td{backgr
       <h2>Создать ключ</h2>
       <div class="row">
         <div class="grow"><label>Срок действия</label><input id="new-exp" placeholder="forever или 2030-12-31" value="forever"></div>
+        <div class="grow"><label>Класс ключа</label>
+          <select id="new-role">
+            <option value="player">Игрок — обычные функции</option>
+            <option value="developer">Разработчик — инструменты разработки</option>
+            <option value="cheat">Чит-ключ — чит-режим</option>
+            <option value="tester">Тестер — всё сразу</option>
+          </select>
+        </div>
         <div style="align-self:flex-end"><button class="primary" onclick="createKey()">Создать ключ</button></div>
       </div>
       <div id="create-msg" class="msg">Новый ключ появится в списке ниже.</div>
@@ -76,7 +86,7 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}tr:hover td{backgr
     <div class="card">
       <div class="row"><h2 style="margin:0">Ключи</h2><span class="grow"></span><button onclick="loadKeys()">Обновить список</button></div>
       <div id="keys-msg" class="msg">Загрузка...</div>
-      <table><thead><tr><th>Ключ</th><th>Срок</th><th>HWID</th><th>Статус</th><th></th></tr></thead><tbody id="keys-body"></tbody></table>
+      <table><thead><tr><th>Ключ</th><th>Срок</th><th>HWID</th><th>Класс</th><th>Статус</th><th></th></tr></thead><tbody id="keys-body"></tbody></table>
     </div>
   </div>
 </div>
@@ -98,6 +108,15 @@ function jsonp(params, cb){
 }
 function $(id){return document.getElementById(id);}
 function msg(el, text, cls){ el.textContent=text; el.className="msg"+(cls?" "+cls:""); }
+const ROLE_NAMES = {player:"Игрок", developer:"Разработчик", cheat:"Чит-ключ", tester:"Тестер"};
+function normRole(r){
+  const s=String(r||"").toLowerCase().trim();
+  if(s==="developer"||s==="dev") return "developer";
+  if(s==="cheat") return "cheat";
+  if(s==="tester"||s==="test") return "tester";
+  return "player";
+}
+function roleName(r){ return ROLE_NAMES[normRole(r)] || "Игрок"; }
 function showTab(t){
   $("view-act").classList.toggle("hide", t!=="act");
   $("view-admin").classList.toggle("hide", t!=="admin");
@@ -117,7 +136,7 @@ function activate(){
   if(!key){ msg($("act-msg"),"Введи ключ","err"); return; }
   msg($("act-msg"),"Проверяю ключ...");
   jsonp({action:"activate", key:key, hwid:hwid}, function(r){
-    if(r && r.ok){ msg($("act-msg"),"Ключ активирован. Срок: "+(r.expires||"forever")+". HWID: "+(r.hwid||hwid),"ok"); }
+    if(r && r.ok){ msg($("act-msg"),"Ключ активирован. Класс: "+roleName(r.role)+". Срок: "+(r.expires||"forever")+". HWID: "+(r.hwid||hwid),"ok"); }
     else { msg($("act-msg"),"Ошибка: "+((r&&r.error)||"сервер не ответил"),"err"); }
   });
 }
@@ -143,13 +162,19 @@ function loadKeys(){
 function renderKeys(rows){
   const tb = $("keys-body"); tb.innerHTML = "";
   rows.forEach(function(row){
-    const key=row[0], exp=row[1], hwid=row[2]||"", active=row[4]!==false && String(row[4]).toLowerCase()!=="false";
+    const key=row[0], exp=row[1], hwid=row[2]||"", role=normRole(row[5]), active=row[4]!==false && String(row[4]).toLowerCase()!=="false";
     const tr=document.createElement("tr");
-    tr.innerHTML = "<td><code></code></td><td></td><td></td><td><span class='badge "+(active?"on":"off")+"'>"+(active?"активен":"выключен")+"</span></td><td></td>";
+    tr.innerHTML = "<td><code></code></td><td></td><td></td><td></td><td><span class='badge "+(active?"on":"off")+"'>"+(active?"активен":"выключен")+"</span></td><td></td>";
     tr.children[0].querySelector("code").textContent=key;
     tr.children[1].textContent=exp||"forever";
     tr.children[2].textContent=hwid||"—";
-    const td=tr.children[4];
+    const rsel=document.createElement("select"); rsel.className="role-sel";
+    [["player","Игрок"],["developer","Разработчик"],["cheat","Чит-ключ"],["tester","Тестер"]].forEach(function(o){
+      const op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; if(o[0]===role) op.selected=true; rsel.appendChild(op);
+    });
+    rsel.onchange=function(){ setRole(key, rsel.value, rsel); };
+    tr.children[3].appendChild(rsel);
+    const td=tr.children[5];
     const b1=document.createElement("button"); b1.textContent=active?"Выключить":"Включить"; b1.style.marginRight="6px";
     b1.onclick=function(){ setActive(key, !active); };
     const b2=document.createElement("button"); b2.className="danger"; b2.textContent="Удалить"; b2.dataset.armed="0";
@@ -164,9 +189,16 @@ function renderKeys(rows){
 }
 function createKey(){
   const exp=$("new-exp").value.trim()||"forever";
-  jsonp({action:"admin", token:adminToken, op:"create", expires:exp}, function(r){
-    if(r && r.ok){ msg($("create-msg"),"Создан ключ: "+r.key,"ok"); $("new-exp").value="forever"; loadKeys(); }
+  const role=$("new-role").value||"player";
+  jsonp({action:"admin", token:adminToken, op:"create", expires:exp, role:role}, function(r){
+    if(r && r.ok){ msg($("create-msg"),"Создан ключ: "+r.key+" ("+roleName(r.role)+")","ok"); $("new-exp").value="forever"; loadKeys(); }
     else msg($("create-msg"),"Ошибка: "+((r&&r.error)||"сервер не ответил"),"err");
+  });
+}
+function setRole(key, role, sel){
+  jsonp({action:"admin", token:adminToken, op:"set_role", key:key, role:role}, function(r){
+    if(r && r.ok){ msg($("keys-msg"),"Класс ключа изменён: "+roleName(r.role),"ok"); loadKeys(); }
+    else { if(sel) sel.value="player"; msg($("keys-msg"),"Ошибка: "+((r&&r.error)||"сервер не ответил"),"err"); }
   });
 }
 function setActive(key, active){

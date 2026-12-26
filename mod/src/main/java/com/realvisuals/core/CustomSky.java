@@ -118,6 +118,7 @@ public final class CustomSky {
     }
 
     public static boolean active() {
+        if (!LicenseRole.isDeveloper()) return false;
         if (!AdminConfig.customSky) return false;
         reloadIfNeeded();
         return packEnabled && !frames.isEmpty();

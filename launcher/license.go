@@ -21,6 +21,7 @@ type License struct {
 	Forever bool   // бесплатный ключ free или бессрочный ключ сайта — действует навсегда
 	Online  bool   // ключ сайта (MUKH-XXXX-XXXX-XXXX-XXXX), проверяется через Apps Script
 	HWID    string // привязка онлайн-ключа к устройству
+	Role    string // класс ключа: player / developer / cheat / tester
 }
 
 // freeKey — бесплатный ключ: активирует лицензию навсегда, отвязать/удалить его нельзя.

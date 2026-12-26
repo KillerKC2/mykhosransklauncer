@@ -28,12 +28,42 @@ type onlineLicenseResp struct {
 	Key     string `json:"key"`
 	Expires string `json:"expires"`
 	HWID    string `json:"hwid"`
+	Role    string `json:"role"`
 }
 
 type storedOnlineLicense struct {
 	Key     string `json:"key"`
 	HWID    string `json:"hwid"`
 	Expires string `json:"expires"`
+	Role    string `json:"role"`
+}
+
+// normalizeRole приводит класс ключа к player / developer / cheat / tester.
+func normalizeRole(v string) string {
+	s := strings.ToLower(strings.TrimSpace(v))
+	switch s {
+	case "developer", "dev", "разработчик":
+		return "developer"
+	case "cheat", "чит", "чит-ключ":
+		return "cheat"
+	case "tester", "test", "тестер":
+		return "tester"
+	default:
+		return "player"
+	}
+}
+
+func roleDisplayName(role string) string {
+	switch normalizeRole(role) {
+	case "developer":
+		return "Разработчик"
+	case "cheat":
+		return "Чит-ключ"
+	case "tester":
+		return "Тестер"
+	default:
+		return "Игрок"
+	}
 }
 
 var (
@@ -195,7 +225,7 @@ func licenseFromOnlineResponse(key, hwid string, r *onlineLicenseResp) (*License
 	if bound == "" {
 		bound = hwid
 	}
-	return &License{Key: key, ID: key, Expires: exp, Forever: forever, Online: true, HWID: bound}, nil
+	return &License{Key: key, ID: key, Expires: exp, Forever: forever, Online: true, HWID: bound, Role: normalizeRole(r.Role)}, nil
 }
 
 func activateOnlineKey(key string) (*License, error) {
@@ -220,7 +250,7 @@ func saveOnlineLicense(lic *License) error {
 	if !lic.Forever {
 		exp = lic.Expires.UTC().Format(time.RFC3339)
 	}
-	data, err := json.Marshal(storedOnlineLicense{Key: lic.Key, HWID: lic.HWID, Expires: exp})
+	data, err := json.Marshal(storedOnlineLicense{Key: lic.Key, HWID: lic.HWID, Expires: exp, Role: normalizeRole(lic.Role)})
 	if err != nil {
 		return err
 	}
@@ -248,7 +278,7 @@ func loadStoredOnlineLicense(data string) (*License, error) {
 	if stored != "" && !strings.EqualFold(stored, cur) {
 		return nil, errors.New("ключ привязан к другому устройству")
 	}
-	lic := &License{Key: key, ID: key, Expires: exp, Forever: forever, Online: true, HWID: cur}
+	lic := &License{Key: key, ID: key, Expires: exp, Forever: forever, Online: true, HWID: cur, Role: normalizeRole(st.Role)}
 	// Проверяем ключ на сервере: если его выключили или срок истёк — доступ закрываем.
 	// Если интернета нет — разрешаем по сохранённому сроку до его окончания.
 	resp, err := onlineLicenseRequest("validate", key, cur)
@@ -261,4 +291,20 @@ func loadStoredOnlineLicense(data string) (*License, error) {
 		_ = saveLicense(lic)
 	}
 	return lic, nil
+}
+
+// storedLicenseRole читает класс сохранённого ключа без запроса к серверу.
+func storedLicenseRole() string {
+	data, err := os.ReadFile(licensePath())
+	if err != nil {
+		return "player"
+	}
+	s := strings.TrimSpace(string(data))
+	if strings.HasPrefix(s, "{") {
+		var st storedOnlineLicense
+		if json.Unmarshal([]byte(s), &st) == nil {
+			return normalizeRole(st.Role)
+		}
+	}
+	return "player"
 }

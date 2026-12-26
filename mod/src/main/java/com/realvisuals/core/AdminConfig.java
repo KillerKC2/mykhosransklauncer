@@ -168,6 +168,10 @@ public final class AdminConfig {
     }
 
     public static void setAdminMode(boolean on) {
+        if (on && !LicenseRole.isDeveloper()) {
+            adminMode = false;
+            return;
+        }
         adminMode = on;
         if (on) {
             BotBridge.start();

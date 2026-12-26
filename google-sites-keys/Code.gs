@@ -20,6 +20,18 @@
 var KEYS_SHEET = 'Keys';
 var ADMINS_SHEET = 'Admins';
 
+// Классы ключей: player — обычный игрок, developer — инструменты разработчика,
+// cheat — чит-режим, tester — всё сразу.
+var ROLES = ['player', 'developer', 'cheat', 'tester'];
+
+function normalizeRole_(v) {
+  var s = String(v == null ? '' : v).toLowerCase().trim();
+  if (s === 'developer' || s === 'dev' || s === 'разработчик') return 'developer';
+  if (s === 'cheat' || s === 'чит' || s === 'чит-ключ') return 'cheat';
+  if (s === 'tester' || s === 'test' || s === 'тестер') return 'tester';
+  return 'player';
+}
+
 var __callback = '';
 
 function doGet(e) {
@@ -52,8 +64,38 @@ function sheet_(name) {
   var sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); }
   if (sh.getLastRow() === 0) {
-    if (name === KEYS_SHEET) sh.appendRow(['key','expires','hwid','created','active']);
+    if (name === KEYS_SHEET) sh.appendRow(['key','expires','hwid','created','active','role']);
     if (name === ADMINS_SHEET) sh.appendRow(['email','token']);
+  }
+  return sh;
+}
+
+// Проверяет, что в листе Keys есть колонка role, и заполняет её у старых строк.
+function ensureKeysSchema_() {
+  var sh = sheet_(KEYS_SHEET);
+  var last = sh.getLastRow();
+  if (last < 1) return sh;
+  var h = sh.getRange(1, 6).getValue();
+  if (String(h || '').trim().toLowerCase() !== 'role') {
+    sh.getRange(1, 6).setValue('role');
+  }
+  if (last > 1) {
+    var range = sh.getRange(2, 6, last - 1, 1);
+    var vals = range.getValues();
+    var changed = false;
+    for (var i = 0; i < vals.length; i++) {
+      if (String(vals[i][0] || '').trim() === '') {
+        vals[i][0] = 'player';
+        changed = true;
+      } else {
+        var norm = normalizeRole_(vals[i][0]);
+        if (norm !== String(vals[i][0])) {
+          vals[i][0] = norm;
+          changed = true;
+        }
+      }
+    }
+    if (changed) range.setValues(vals);
   }
   return sh;
 }
@@ -81,7 +123,7 @@ function handle_(p) {
       var key = String(p.key || '').trim();
       var hwid = String(p.hwid || '').trim();
       if (!key) return json_({ok:false, error:'no_key'});
-      var sh = sheet_(KEYS_SHEET);
+      var sh = ensureKeysSchema_();
       var data = sh.getDataRange().getValues();
       for (var i = 1; i < data.length; i++) {
         if (String(data[i][0]).trim() !== key) continue;
@@ -96,22 +138,34 @@ function handle_(p) {
         var bound = String(data[i][2] || '').trim();
         if (!bound && hwid) { sh.getRange(i + 1, 3).setValue(hwid); bound = hwid; }
         if (bound && hwid && bound !== hwid) return json_({ok:false, error:'hwid_mismatch'});
-        return json_({ok:true, key:key, expires:data[i][1] || 'forever', hwid:bound});
+        return json_({ok:true, key:key, expires:data[i][1] || 'forever', hwid:bound, role:normalizeRole_(data[i][5])});
       }
       return json_({ok:false, error:'not_found'});
     }
     if (action === 'admin') {
       if (!isAdmin_(p.token)) return json_({ok:false, error:'forbidden'});
       var sub = String(p.op || 'list').toLowerCase();
-      var ks = sheet_(KEYS_SHEET);
+      var ks = ensureKeysSchema_();
       if (sub === 'list') {
         return json_({ok:true, keys: ks.getDataRange().getValues().slice(1)});
       }
       if (sub === 'create') {
         var key = newKey_();
         var expires = p.expires || 'forever';
-        ks.appendRow([key, expires, '', new Date(), true]);
-        return json_({ok:true, key:key, expires:expires});
+        var role = normalizeRole_(p.role);
+        ks.appendRow([key, expires, '', new Date(), true, role]);
+        return json_({ok:true, key:key, expires:expires, role:role});
+      }
+      if (sub === 'set_role') {
+        var roleRows = ks.getDataRange().getValues();
+        var wantRole = normalizeRole_(p.role);
+        for (var r = 1; r < roleRows.length; r++) {
+          if (String(roleRows[r][0]) === String(p.key || '')) {
+            ks.getRange(r + 1, 6).setValue(wantRole);
+            return json_({ok:true, key:p.key, role:wantRole});
+          }
+        }
+        return json_({ok:false, error:'not_found'});
       }
       if (sub === 'delete') {
         var rows = ks.getDataRange().getValues();
