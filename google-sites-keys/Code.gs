@@ -96,7 +96,7 @@ function cleanSkinPng_(v) {
   if (comma >= 0) s = s.substring(comma + 1);
   s = s.replace(/\s+/g, '');
   if (s.length < 50 || s.length > 90000) return '';
-  if (s.substring(0, 12) !== 'iVBORw0KGgo') return '';
+  if (s.indexOf('iVBORw0KGgo') !== 0) return '';
   if (!/^[A-Za-z0-9+/=]+$/.test(s)) return '';
   return s;
 }
