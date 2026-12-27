@@ -20,7 +20,7 @@ import (
 // licenseAPIURL — веб-приложение Google Apps Script из папки google-sites-keys (Code.gs).
 // Ключи, созданные в админ-панели сайта (MUKH-XXXX-XXXX-XXXX-XXXX), проверяются онлайн
 // и привязываются к HWID устройства.
-const licenseAPIURL = "https://script.google.com/macros/s/AKfycbzrWw4YVpePXzK6Hg2EXvnc_M20untkdd0L-oikGgq1fGWYWuBDz4v63c3SxJf4VVp-/exec"
+const licenseAPIURL = "https://script.google.com/macros/s/AKfycbwhV0PFBHbbhBKjYuGkAF9MrmA62pmlSlZlyQG6E42QAFtRZXybuV_4MTysQmbbayMH/exec"
 
 type onlineLicenseResp struct {
 	OK      bool   `json:"ok"`

@@ -392,10 +392,6 @@ public class ClickGuiScreen extends Screen {
             resourceTab = true; settingsTab = false; devTab = false; configsTab = false;
             streamerTab = false; gamesTab = false; aiTab = false; pythonTab = false; updatesTab = false; skinsTab = false; scroll = 0;
         }));
-        items.add(new SideItem("❖", Lang.t("Скины"), skinsTab, () -> {
-            skinsTab = true; resourceTab = false; settingsTab = false; devTab = false; configsTab = false;
-            streamerTab = false; gamesTab = false; aiTab = false; pythonTab = false; updatesTab = false; scroll = 0;
-        }));
         items.add(new SideItem("★", Lang.t("Игры"), gamesTab, () -> {
             gamesTab = true; resourceTab = false; settingsTab = false; devTab = false;
             configsTab = false; streamerTab = false; aiTab = false; pythonTab = false; updatesTab = false; skinsTab = false; scroll = 0;
@@ -500,7 +496,7 @@ public class ClickGuiScreen extends Screen {
         String initial = nick.isEmpty() ? "P" : nick.substring(0, 1).toUpperCase(Locale.ROOT);
         ctx.drawText(this.textRenderer, initial, x + 8 + 13 - this.textRenderer.getWidth(initial) / 2, py + 18, Theme.ON_DARK, false);
         ctx.drawText(this.textRenderer, RenderUtil.trim(this.textRenderer, nick, w - 52), x + 40, py + 11, Theme.TEXT, false);
-        ctx.drawText(this.textRenderer, "v2.3.4", x + 40, py + 23, Theme.TEXT_MUTED, false);
+        ctx.drawText(this.textRenderer, "v2.3.5", x + 40, py + 23, Theme.TEXT_MUTED, false);
     }
 
     private static String glyph(Category cat) {

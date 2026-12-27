@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
@@ -252,6 +253,10 @@ type uiLayout struct {
 	modsdir     rect
 	checkUpd    rect
 	applyUpd    rect
+	skinCard    rect
+	skinPick    rect
+	skinClear   rect
+	skinFolder  rect
 
 	// активация
 	actCard  rect
@@ -326,6 +331,12 @@ type UI struct {
 	keyBusy    bool
 	keyResult  *License
 	keyResErr  string
+
+	// скин игрока
+	skinMu     sync.Mutex
+	skinMsg    string
+	skinMsgErr bool
+	skinBusy   bool
 
 	// каталог модов
 	catMu        sync.Mutex
@@ -974,6 +985,12 @@ func (u *UI) onClick(z zone) {
 		u.pasteKey()
 	case "unlink":
 		u.doUnlink()
+	case "skinPick":
+		u.pickAndApplySkin()
+	case "skinClear":
+		u.clearLauncherSkin()
+	case "skinFolder":
+		u.openDir(filepath.Join(u.cfg.GameDir, "config", "mukhosransk", "skins"))
 	case "gamedir":
 		u.openDir(u.cfg.GameDir)
 	case "modsdir":
@@ -1158,6 +1175,7 @@ func (u *UI) onPlay() {
 	if !u.preparePlay() {
 		return
 	}
+	go u.syncSkinOnPlay(strings.TrimSpace(u.cfg.Nickname))
 	u.preflightClientPlay()
 }
 

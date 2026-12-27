@@ -19,6 +19,7 @@
 
 var KEYS_SHEET = 'Keys';
 var ADMINS_SHEET = 'Admins';
+var SKINS_SHEET = 'Skins';
 
 // Классы ключей: player — обычный игрок, developer — инструменты разработчика,
 // cheat — чит-режим, tester — всё сразу.
@@ -66,8 +67,38 @@ function sheet_(name) {
   if (sh.getLastRow() === 0) {
     if (name === KEYS_SHEET) sh.appendRow(['key','expires','hwid','created','active','role']);
     if (name === ADMINS_SHEET) sh.appendRow(['email','token']);
+    if (name === SKINS_SHEET) sh.appendRow(['nick','png','updated']);
   }
   return sh;
+}
+
+function keyActive_(key) {
+  var k = String(key || '').trim();
+  if (!k) return false;
+  var sh = ensureKeysSchema_();
+  var rows = sh.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() !== k) continue;
+    if (rows[i][4] === false || String(rows[i][4]).toLowerCase() === 'false') return false;
+    var exp = String(rows[i][1] || '').trim().toLowerCase();
+    if (exp && exp !== 'forever') {
+      var end = new Date(exp);
+      if (!isNaN(end.getTime()) && end.getTime() < Date.now()) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+function cleanSkinPng_(v) {
+  var s = String(v || '').trim();
+  var comma = s.indexOf(',');
+  if (comma >= 0) s = s.substring(comma + 1);
+  s = s.replace(/\s+/g, '');
+  if (s.length < 50 || s.length > 90000) return '';
+  if (s.substring(0, 12) !== 'iVBORw0KGgo') return '';
+  if (!/^[A-Za-z0-9+/=]+$/.test(s)) return '';
+  return s;
 }
 
 // Проверяет, что в листе Keys есть колонка role, и заполняет её у старых строк.
@@ -141,6 +172,50 @@ function handle_(p) {
         return json_({ok:true, key:key, expires:data[i][1] || 'forever', hwid:bound, role:normalizeRole_(data[i][5])});
       }
       return json_({ok:false, error:'not_found'});
+    }
+    if (action === 'skin_get') {
+      var nickGet = String(p.nick || '').trim().toLowerCase();
+      if (!nickGet) return json_({ok:false, error:'no_nick'});
+      var sks = sheet_(SKINS_SHEET);
+      var srows = sks.getDataRange().getValues();
+      for (var si = 1; si < srows.length; si++) {
+        if (String(srows[si][0] || '').trim().toLowerCase() === nickGet) {
+          return json_({ok:true, nick:String(srows[si][0]), png:String(srows[si][1] || '')});
+        }
+      }
+      return json_({ok:false, error:'not_found'});
+    }
+    if (action === 'skin_set') {
+      if (!keyActive_(p.key)) return json_({ok:false, error:'forbidden'});
+      var nickSet = String(p.nick || '').trim().replace(/[^A-Za-z0-9_]/g, '').substring(0, 16);
+      if (!nickSet) return json_({ok:false, error:'no_nick'});
+      var pngSet = cleanSkinPng_(p.png);
+      if (!pngSet) return json_({ok:false, error:'bad_png'});
+      var sksSet = sheet_(SKINS_SHEET);
+      var rset = sksSet.getDataRange().getValues();
+      var found = -1;
+      for (var rj = 1; rj < rset.length; rj++) {
+        if (String(rset[rj][0] || '').trim().toLowerCase() === nickSet.toLowerCase()) { found = rj + 1; break; }
+      }
+      if (found > 0) {
+        sksSet.getRange(found, 1).setValue(nickSet);
+        sksSet.getRange(found, 2).setValue(pngSet);
+        sksSet.getRange(found, 3).setValue(new Date());
+      } else {
+        sksSet.appendRow([nickSet, pngSet, new Date()]);
+      }
+      return json_({ok:true, nick:nickSet});
+    }
+    if (action === 'skin_delete') {
+      if (!keyActive_(p.key)) return json_({ok:false, error:'forbidden'});
+      var nickDel = String(p.nick || '').trim().toLowerCase();
+      if (!nickDel) return json_({ok:false, error:'no_nick'});
+      var sksDel = sheet_(SKINS_SHEET);
+      var rdel = sksDel.getDataRange().getValues();
+      for (var rk = rdel.length - 1; rk >= 1; rk--) {
+        if (String(rdel[rk][0] || '').trim().toLowerCase() === nickDel) sksDel.deleteRow(rk + 1);
+      }
+      return json_({ok:true, deleted:nickDel});
     }
     if (action === 'admin') {
       if (!isAdmin_(p.token)) return json_({ok:false, error:'forbidden'});

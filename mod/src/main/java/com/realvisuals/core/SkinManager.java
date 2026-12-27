@@ -1,6 +1,9 @@
 package com.realvisuals.core;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.entity.player.PlayerSkinType;
@@ -8,16 +11,21 @@ import net.minecraft.entity.player.SkinTextures;
 import net.minecraft.util.AssetInfo;
 import net.minecraft.util.Identifier;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Система скинов клиента: свои PNG из config/mukhosransk/skins, загрузка по нику
@@ -28,10 +36,14 @@ public final class SkinManager {
     }
 
     private static final Identifier SKIN_TEX = Identifier.of("realvisuals", "skin/custom");
+    public static final String API_URL = "https://script.google.com/macros/s/AKfycbwhV0PFBHbbhBKjYuGkAF9MrmA62pmlSlZlyQG6E42QAFtRZXybuV_4MTysQmbbayMH/exec";
     private static volatile Path selectedFile = null;
     private static volatile SkinTextures textures = null;
     private static volatile boolean loading = false;
     private static long lastCheck = 0L;
+    private static final Map<String, SkinTextures> REMOTE = new ConcurrentHashMap<>();
+    private static final Map<String, Long> REMOTE_REQ = new ConcurrentHashMap<>();
+    private static final Map<String, byte[]> REMOTE_PENDING = new ConcurrentHashMap<>();
 
     private SkinManager() {
     }
@@ -72,6 +84,88 @@ public final class SkinManager {
 
     public static SkinTextures current() {
         return textures;
+    }
+
+    private static String normName(String name) {
+        return name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static Identifier remoteTexId(String key) {
+        String safe = key.replaceAll("[^a-z0-9_]", "_");
+        if (safe.length() > 20) safe = safe.substring(0, 20);
+        return Identifier.of("realvisuals", "skin/remote_" + safe + "_" + Integer.toHexString(key.hashCode()));
+    }
+
+    /** Скин игрока: сначала локальный (для себя), затем скин, загруженный с сервера по нику. */
+    public static SkinTextures skinFor(AbstractClientPlayerEntity player) {
+        if (player == null) return null;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && (Object) player == mc.player) {
+            SkinTextures local = current();
+            if (local != null) return local;
+        }
+        String name = "";
+        try {
+            name = player.getName().getString();
+        } catch (Throwable ignored) {
+        }
+        String key = normName(name);
+        if (key.isEmpty()) return null;
+        SkinTextures st = REMOTE.get(key);
+        if (st == null) requestRemote(name, key);
+        return st;
+    }
+
+    private static void requestRemote(String name, String key) {
+        long now = System.currentTimeMillis();
+        Long last = REMOTE_REQ.get(key);
+        if (last != null && now - last < 30000L) return;
+        REMOTE_REQ.put(key, now);
+        Thread t = new Thread(() -> {
+            try {
+                String u = API_URL + "?action=skin_get&nick=" + URLEncoder.encode(name, StandardCharsets.UTF_8);
+                HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(8000);
+                c.setRequestProperty("User-Agent", "MukhosranskClient/2.3.5");
+                if (c.getResponseCode() == 200) {
+                    String body = new String(c.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                    JsonObject o = JsonParser.parseString(body).getAsJsonObject();
+                    if (o.has("ok") && o.get("ok").getAsBoolean() && o.has("png")) {
+                        byte[] png = Base64.getDecoder().decode(o.get("png").getAsString());
+                        if (png.length > 64 && (png[0] & 0xFF) == 0x89) REMOTE_PENDING.put(key, png);
+                    }
+                }
+                c.disconnect();
+            } catch (Throwable ignored) {
+            }
+        }, "MukhosranskSkinRemote");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void processRemote(MinecraftClient mc) {
+        if (REMOTE_PENDING.isEmpty() || mc.getTextureManager() == null) return;
+        for (var it = REMOTE_PENDING.entrySet().iterator(); it.hasNext();) {
+            var e = it.next();
+            it.remove();
+            try {
+                String key = e.getKey();
+                byte[] png = e.getValue();
+                if (png == null || png.length < 64) continue;
+                NativeImage img;
+                try (InputStream in = new ByteArrayInputStream(png)) {
+                    img = NativeImage.read(in);
+                }
+                Identifier tid = remoteTexId(key);
+                NativeImageBackedTexture tex = new NativeImageBackedTexture(() -> "mukhosransk-skin-remote", img);
+                mc.getTextureManager().registerTexture(tid, tex);
+                SkinTextures st = new SkinTextures(new AssetInfo.TextureAssetInfo(tid, tid), null, null, PlayerSkinType.WIDE, false);
+                REMOTE.put(key, st);
+            } catch (Throwable t) {
+                com.realvisuals.MukhosranskClient.LOGGER.warn("[Мухосранск клиент] Не удалось применить чужой скин: {}", t.toString());
+            }
+        }
     }
 
     public static List<CatalogEntry> localSkins() {
@@ -178,7 +272,7 @@ public final class SkinManager {
         c.setConnectTimeout(10000);
         c.setReadTimeout(20000);
         c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "MukhosranskClient/2.3.4");
+        c.setRequestProperty("User-Agent", "MukhosranskClient/2.3.5");
         int code = c.getResponseCode();
         if (code < 200 || code >= 300) {
             c.disconnect();
@@ -194,6 +288,7 @@ public final class SkinManager {
     /** Вызывается каждый клиентский тик: регистрирует PNG как динамическую текстуру. */
     public static void tick(MinecraftClient mc) {
         if (mc == null || mc.getTextureManager() == null) return;
+        processRemote(mc);
         long now = System.currentTimeMillis();
         if (!loading && textures != null && now - lastCheck < 1500) return;
         lastCheck = now;

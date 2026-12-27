@@ -91,6 +91,11 @@ func (u *UI) layout() uiLayout {
 		l.ramSlider = rect{l.ramZone.left, cy + 140, l.ramZone.right, cy + 152}
 		l.licenseCard = rect{x0, cy + 192, x0 + colW, cy + 192 + 250}
 		l.unlink = rect{x0 + 20, cy + 192 + 168, x0 + 20 + 250, cy + 192 + 168 + 46}
+		skinTop := cy + 192 + 250 + 16
+		l.skinCard = rect{x0, skinTop, x0 + colW, skinTop + 150}
+		l.skinPick = rect{x0 + 20, skinTop + 98, x0 + 20 + 178, skinTop + 98 + 38}
+		l.skinClear = rect{l.skinPick.right + 8, skinTop + 98, l.skinPick.right + 8 + 104, skinTop + 98 + 38}
+		l.skinFolder = rect{l.skinClear.right + 8, skinTop + 98, l.skinClear.right + 8 + 114, skinTop + 98 + 38}
 		l.foldersCard = rect{rx, cy, rx + colW, cy + 132}
 		l.gamedir = rect{rx + 20, cy + 52, rx + 20 + 200, cy + 52 + 44}
 		l.modsdir = rect{rx + 20 + 212, cy + 52, rx + 20 + 212 + 200, cy + 52 + 44}
@@ -162,7 +167,8 @@ func (u *UI) buildZones() {
 			zone{l.stopBtn, "stopGame"}, zone{l.playNoClient, "playNoClient"})
 	case scrSettings:
 		u.zones = append(u.zones, zone{l.nickField, "nick"}, zone{l.ramZone, "ram"}, zone{l.unlink, "unlink"},
-			zone{l.gamedir, "gamedir"}, zone{l.modsdir, "modsdir"}, zone{l.repoField, "repoField"}, zone{l.checkUpd, "checkUpd"})
+			zone{l.gamedir, "gamedir"}, zone{l.modsdir, "modsdir"}, zone{l.repoField, "repoField"}, zone{l.checkUpd, "checkUpd"},
+			zone{l.skinPick, "skinPick"}, zone{l.skinClear, "skinClear"}, zone{l.skinFolder, "skinFolder"})
 		if u.updAvailState() {
 			u.zones = append(u.zones, zone{l.applyUpd, "applyUpd"})
 		}
@@ -673,6 +679,41 @@ func (u *UI) drawSettings(hdc uintptr, w, h int32) {
 		fillRound(hdc, gc.left+20, y+40, int32(float32(pbw)*prog), 8, 4, colAccent)
 	}
 	drawText(hdc, "Игра с визуальным клиентом требует обновления; без клиента — кнопка «БЕЗ КЛИЕНТА».", gc.left+20, gc.bottom-26, gc.right-gc.left-40, 18, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
+
+	sc := l.skinCard
+	if sc.bottom > 0 && sc.bottom <= l.content.bottom+8 {
+		roundCard(hdc, sc, 16, colBorder, colPanel, rgb(16, 18, 28))
+		drawText(hdc, "СКИН ИГРОКА", sc.left+20, sc.top+10, 240, 18, u.fontLabel, colAccent, dtLeft|dtVCenter|dtSingleLine)
+		nick := strings.TrimSpace(string(u.nick))
+		if nick == "" {
+			nick = u.cfg.Nickname
+		}
+		status := "Скин не выбран — ванильный вид"
+		scol := colTextDim
+		if launcherSkinExists() {
+			status = "Скин выбран: launcher.png"
+			scol = colGreen
+		}
+		drawText(hdc, trimToWidth(hdc, status, u.fontSub, sc.right-sc.left-40), sc.left+20, sc.top+34, sc.right-sc.left-40, 20, u.fontSub, scol, dtLeft|dtVCenter|dtSingleLine)
+		drawText(hdc, trimToWidth(hdc, "Ник: "+nick+"  ·  PNG 64×64 виден игрокам с лаунчером", u.fontSub, sc.right-sc.left-40), sc.left+20, sc.top+56, sc.right-sc.left-40, 18, u.fontSub, colTextMut, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
+		u.skinMu.Lock()
+		msg, msgErr, busy := u.skinMsg, u.skinMsgErr, u.skinBusy
+		u.skinMu.Unlock()
+		if msg != "" {
+			mcol := colTextDim
+			if msgErr {
+				mcol = colRed
+			}
+			drawText(hdc, trimToWidth(hdc, msg, u.fontSub, sc.right-sc.left-40), sc.left+20, sc.top+76, sc.right-sc.left-40, 18, u.fontSub, mcol, dtLeft|dtVCenter|dtSingleLine|dtEndEllipsis)
+		}
+		if busy {
+			u.drawButton(hdc, l.skinPick, "ЗАГРУЗКА...", "skinPick", false)
+		} else {
+			u.drawButton(hdc, l.skinPick, "ВЫБРАТЬ СКИН", "skinPick", true)
+		}
+		u.drawButton(hdc, l.skinClear, "СБРОСИТЬ", "skinClear", false)
+		u.drawButton(hdc, l.skinFolder, "ПАПКА", "skinFolder", false)
+	}
 }
 
 // ---------- Каталог модов ----------
