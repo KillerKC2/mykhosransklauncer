@@ -42,6 +42,8 @@ type storedOnlineLicense struct {
 func normalizeRole(v string) string {
 	s := strings.ToLower(strings.TrimSpace(v))
 	switch s {
+	case "admin", "админ", "админ-ключ", "admin-key":
+		return "admin"
 	case "developer", "dev", "разработчик":
 		return "developer"
 	case "cheat", "чит", "чит-ключ":
@@ -55,6 +57,8 @@ func normalizeRole(v string) string {
 
 func roleDisplayName(role string) string {
 	switch normalizeRole(role) {
+	case "admin":
+		return "Админ"
 	case "developer":
 		return "Разработчик"
 	case "cheat":

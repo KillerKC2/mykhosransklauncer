@@ -77,6 +77,7 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}tr:hover td{backgr
             <option value="developer">Разработчик — инструменты разработки</option>
             <option value="cheat">Чит-ключ — чит-режим</option>
             <option value="tester">Тестер — всё сразу</option>
+            <option value="admin">Админ-ключ — полный доступ и админ-панель в лаунчере</option>
           </select>
         </div>
         <div style="align-self:flex-end"><button class="primary" onclick="createKey()">Создать ключ</button></div>
@@ -84,9 +85,41 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}tr:hover td{backgr
       <div id="create-msg" class="msg">Новый ключ появится в списке ниже.</div>
     </div>
     <div class="card">
+      <h2>Временная ссылка на 1 вход</h2>
+      <div class="small">Человек сможет открыть ссылку один раз и за этот заход сгенерировать до 4 ключей — по одному каждого класса (Игрок, Разработчик, Чит-ключ, Тестер). Повторно открыть ссылку будет нельзя.</div>
+      <div class="row">
+        <div class="grow"><label>Срок действия ссылки</label>
+          <select id="inv-ttl">
+            <option value="15">15 минут</option>
+            <option value="60">1 час</option>
+            <option value="360">6 часов</option>
+            <option value="1440" selected>24 часа</option>
+            <option value="10080">7 дней</option>
+          </select>
+        </div>
+        <div style="align-self:flex-end"><button class="primary" onclick="createInvite()">Создать временную ссылку</button></div>
+      </div>
+      <div id="inv-msg" class="msg">Ссылка появится здесь после создания.</div>
+      <div id="inv-out" class="row hide" style="margin-top:8px">
+        <input class="grow" id="inv-url" readonly>
+        <button onclick="copyInvite()">Копировать</button>
+      </div>
+    </div>
+    <div class="card">
       <div class="row"><h2 style="margin:0">Ключи</h2><span class="grow"></span><button onclick="loadKeys()">Обновить список</button></div>
       <div id="keys-msg" class="msg">Загрузка...</div>
       <table><thead><tr><th>Ключ</th><th>Срок</th><th>HWID</th><th>Класс</th><th>Статус</th><th></th></tr></thead><tbody id="keys-body"></tbody></table>
+    </div>
+    <div class="card">
+      <div class="row"><h2 style="margin:0">Поддержка</h2><span class="grow"></span><button onclick="loadSupport()">Обновить</button></div>
+      <div class="small">Сообщения из лаунчера. Здесь можно прочитать и ответить — ответ появится у игрока в лаунчере.</div>
+      <label>Тикет</label>
+      <select id="sup-ticket" onchange="openTicket()"><option value="">— выберите сообщение —</option></select>
+      <div id="sup-thread" style="margin-top:10px"></div>
+      <label>Ответ</label>
+      <div class="row"><textarea class="grow" id="sup-text" rows="3" placeholder="Напишите ответ..." style="padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0c0f1a;color:var(--text);font-size:14px"></textarea></div>
+      <div class="row" style="margin-top:8px"><button class="primary" onclick="sendReply()">Ответить</button></div>
+      <div id="sup-msg" class="msg">Загрузка...</div>
     </div>
   </div>
 </div>
@@ -94,7 +127,7 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase}tr:hover td{backgr
 
 <script>
 // ВСТАВЬ URL СВОЕГО ВЕБ-ПРИЛОЖЕНИЯ Google Apps Script (заканчивается на /exec)
-const API_URL = "https://script.google.com/macros/s/AKfycbzrWw4YVpePXzK6Hg2EXvnc_M20untkdd0L-oikGgq1fGWYWuBDz4v63c3SxJf4VVp-/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwhV0PFBHbbhBKjYuGkAF9MrmA62pmlSlZlyQG6E42QAFtRZXybuV_4MTysQmbbayMH/exec";
 
 function jsonp(params, cb){
   const cbName = "cb_" + Math.random().toString(36).slice(2) + Date.now();
@@ -108,9 +141,10 @@ function jsonp(params, cb){
 }
 function $(id){return document.getElementById(id);}
 function msg(el, text, cls){ el.textContent=text; el.className="msg"+(cls?" "+cls:""); }
-const ROLE_NAMES = {player:"Игрок", developer:"Разработчик", cheat:"Чит-ключ", tester:"Тестер"};
+const ROLE_NAMES = {player:"Игрок", developer:"Разработчик", cheat:"Чит-ключ", tester:"Тестер", admin:"Админ"};
 function normRole(r){
   const s=String(r||"").toLowerCase().trim();
+  if(s==="admin"||s==="админ"||s==="админ-ключ"||s==="admin-key") return "admin";
   if(s==="developer"||s==="dev") return "developer";
   if(s==="cheat") return "cheat";
   if(s==="tester"||s==="test") return "tester";
@@ -142,13 +176,98 @@ function activate(){
 }
 
 let adminToken = "";
+let lastInviteUrl = "";
+function createInvite(){
+  const minutes = parseInt($("inv-ttl").value, 10) || 1440;
+  msg($("inv-msg"), "Создаю временную ссылку...");
+  jsonp({action:"admin", token:adminToken, op:"invite_create", minutes:minutes}, function(r){
+    if(r && r.ok){
+      lastInviteUrl = r.url || "";
+      $("inv-url").value = lastInviteUrl;
+      $("inv-out").classList.remove("hide");
+      const exp = r.expires ? new Date(r.expires).toLocaleString("ru-RU") : "";
+      msg($("inv-msg"), "Ссылка создана. Действует до: " + exp + ". Одноразовая: 1 переход = до 4 ключей (по 1 каждого класса).", "ok");
+    } else {
+      msg($("inv-msg"), "Ошибка: " + ((r && r.error) || "сервер не ответил"), "err");
+    }
+  });
+}
+function copyInvite(){
+  if(!lastInviteUrl) return;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(lastInviteUrl).then(function(){ msg($("inv-msg"),"Ссылка скопирована в буфер обмена.","ok"); }, function(){});
+  } else {
+    const t = $("inv-url"); t.select();
+    try { document.execCommand("copy"); msg($("inv-msg"),"Ссылка скопирована.","ok"); } catch(e) {}
+  }
+}
 function adminLogin(){
   adminToken = $("adm-token").value.trim();
   if(!adminToken){ msg($("adm-msg"),"Введи токен","err"); return; }
   msg($("adm-msg"),"Проверяю токен...");
   jsonp({action:"admin", token:adminToken, op:"list"}, function(r){
-    if(r && r.ok){ msg($("adm-msg"),"Доступ разрешён","ok"); $("adm-panel").classList.remove("hide"); renderKeys(r.keys||[]); }
+    if(r && r.ok){ msg($("adm-msg"),"Доступ разрешён","ok"); $("adm-panel").classList.remove("hide"); renderKeys(r.keys||[]); loadSupport(); }
     else { msg($("adm-msg"),"Доступ запрещён: "+((r&&r.error)||"ошибка"),"err"); }
+  });
+}
+let supportTickets = [];
+let currentTicket = "";
+function loadSupport(){
+  if(!adminToken) return;
+  msg($("sup-msg"),"Загрузка обращений...");
+  jsonp({action:"admin", token:adminToken, op:"support_list"}, function(r){
+    if(r && r.ok){
+      supportTickets = r.tickets || [];
+      const sel = $("sup-ticket");
+      const prev = sel.value || currentTicket;
+      sel.innerHTML = "<option value=''>— выберите сообщение —</option>";
+      supportTickets.forEach(function(t){
+        const op=document.createElement("option");
+        op.value=t.ticket;
+        op.textContent=(t.nick||"Игрок")+" · "+t.ticket+" · "+(t.unread?("новых: "+t.unread):"прочитано");
+        sel.appendChild(op);
+      });
+      if(prev && supportTickets.some(function(t){return t.ticket===prev;})){ sel.value=prev; }
+      msg($("sup-msg"),"Обращений: "+supportTickets.length);
+    } else msg($("sup-msg"),"Ошибка: "+((r&&r.error)||"сервер не ответил"),"err");
+  });
+}
+function openTicket(){
+  const tk=$("sup-ticket").value;
+  currentTicket=tk;
+  const th=$("sup-thread");
+  th.innerHTML="";
+  if(!tk){ $("sup-msg").textContent="Выберите обращение."; return; }
+  msg($("sup-msg"),"Загрузка переписки...");
+  jsonp({action:"admin", token:adminToken, op:"support_messages", ticket:tk}, function(r){
+    if(r && r.ok){
+      th.innerHTML="";
+      (r.messages||[]).forEach(function(m){
+        const box=document.createElement("div");
+        box.style.cssText="margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:"+(m.sender==="admin"?"#101b2b":"#171b2b");
+        const head=document.createElement("div");
+        head.style.cssText="font-size:11px;color:var(--muted);margin-bottom:4px";
+        const when=m.created_ms?new Date(m.created_ms).toLocaleString("ru-RU"):"";
+        head.textContent=(m.sender==="admin"?"Администратор":(m.author||"Игрок"))+(when?" · "+when:"");
+        const body=document.createElement("div");
+        body.style.cssText="font-size:14px;white-space:pre-wrap;word-break:break-word";
+        body.textContent=m.text||"";
+        box.appendChild(head); box.appendChild(body); th.appendChild(box);
+      });
+      th.scrollTop=th.scrollHeight;
+      msg($("sup-msg"),"Сообщений: "+(r.messages||[]).length+". Ник: "+(r.nick||"—")+", HWID: "+(r.hwid||"—"),"ok");
+    } else msg($("sup-msg"),"Ошибка: "+((r&&r.error)||"сервер не ответил"),"err");
+  });
+}
+function sendReply(){
+  const tk=$("sup-ticket").value;
+  const text=$("sup-text").value.trim();
+  if(!tk){ msg($("sup-msg"),"Сначала выберите обращение.","err"); return; }
+  if(!text){ msg($("sup-msg"),"Введите текст ответа.","err"); return; }
+  msg($("sup-msg"),"Отправляю ответ...");
+  jsonp({action:"admin", token:adminToken, op:"support_reply", ticket:tk, text:text}, function(r){
+    if(r && r.ok){ $("sup-text").value=""; msg($("sup-msg"),"Ответ отправлен — игрок увидит его в лаунчере.","ok"); openTicket(); loadSupport(); }
+    else msg($("sup-msg"),"Ошибка: "+((r&&r.error)||"сервер не ответил"),"err");
   });
 }
 function loadKeys(){
@@ -169,7 +288,7 @@ function renderKeys(rows){
     tr.children[1].textContent=exp||"forever";
     tr.children[2].textContent=hwid||"—";
     const rsel=document.createElement("select"); rsel.className="role-sel";
-    [["player","Игрок"],["developer","Разработчик"],["cheat","Чит-ключ"],["tester","Тестер"]].forEach(function(o){
+    [["player","Игрок"],["developer","Разработчик"],["cheat","Чит-ключ"],["tester","Тестер"],["admin","Админ"]].forEach(function(o){
       const op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; if(o[0]===role) op.selected=true; rsel.appendChild(op);
     });
     rsel.onchange=function(){ setRole(key, rsel.value, rsel); };

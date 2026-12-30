@@ -141,12 +141,39 @@ func (u *UI) layout() uiLayout {
 // navItemY — верхняя координата i-го пункта бокового меню.
 func navItemY(i int) int32 { return int32(headerH+26) + int32(i)*58 }
 
+type navItem struct {
+	id, label, glyph string
+	screen           int
+}
+
+func (u *UI) navItems() []navItem {
+	items := []navItem{
+		{"navMain", "Главная", "⌂", scrMain},
+		{"navMods", "Каталог модов", "▦", scrMods},
+		{"navSettings", "Настройки", "⚙", scrSettings},
+	}
+	if u.isAdmin() {
+		items = append(items, navItem{"navAdmin", "Админ-панель", "★", scrAdmin})
+	}
+	items = append(items, navItem{"navSupport", "Поддержка", "✉", scrSupport})
+	return items
+}
+
+func (u *UI) telegramRect() rect {
+	idx := 3
+	if items := u.navItems(); u.licensed && u.screen != scrActivation {
+		idx = len(items)
+	}
+	y := navItemY(idx) + 8
+	return rect{12, y, sidebarW - 12, y + 42}
+}
+
 // ---------- Зоны кликов ----------
 
 func (u *UI) buildZones() {
 	l := u.layout()
 	u.zones = u.zones[:0]
-	u.zones = append(u.zones, zone{rect{12, navItemY(3) + 8, sidebarW - 12, navItemY(3) + 50}, "telegram"})
+	u.zones = append(u.zones, zone{u.telegramRect(), "telegram"})
 	if l.updateBtn.right > 0 && u.updAvailState() {
 		u.zones = append(u.zones, zone{l.updateBtn, "updateBanner"})
 	}
@@ -154,9 +181,9 @@ func (u *UI) buildZones() {
 		u.zones = append(u.zones, zone{l.licPill, "licensePill"})
 	}
 	if u.licensed && u.screen != scrActivation {
-		for i, id := range []string{"navMain", "navMods", "navSettings"} {
+		for i, it := range u.navItems() {
 			y := navItemY(i)
-			u.zones = append(u.zones, zone{rect{12, y, sidebarW - 12, y + 50}, id})
+			u.zones = append(u.zones, zone{rect{12, y, sidebarW - 12, y + 50}, it.id})
 		}
 	}
 	switch u.screen {
@@ -184,6 +211,10 @@ func (u *UI) buildZones() {
 			}
 			u.zones = append(u.zones, zone{rect{l.catList.left, y, l.catList.right - 14, y + l.rowH}, "mod:" + strconv.Itoa(i)})
 		}
+	case scrAdmin:
+		u.buildAdminZones()
+	case scrSupport:
+		u.buildSupportZones()
 	}
 }
 
@@ -208,6 +239,10 @@ func (u *UI) draw(hdc uintptr, w, h int32) {
 		u.drawSettings(hdc, w, h)
 	case scrMods:
 		u.drawCatalog(hdc, w, h)
+	case scrAdmin:
+		u.drawAdmin(hdc, w, h)
+	case scrSupport:
+		u.drawSupport(hdc, w, h)
 	default:
 		u.drawMain(hdc, w, h)
 	}
@@ -299,14 +334,7 @@ func (u *UI) drawSidebar(hdc uintptr, w, h int32) {
 	gradFill(hdc, 0, headerH, sidebarW, h-headerH, rgb(14, 16, 25), rgb(10, 11, 17), true)
 	alphaRect(hdc, sidebarW-1, headerH, 1, h-headerH, rgb(90, 100, 140), 90)
 
-	items := []struct {
-		id, label, glyph string
-		screen           int
-	}{
-		{"navMain", "Главная", "⌂", scrMain},
-		{"navMods", "Каталог модов", "▦", scrMods},
-		{"navSettings", "Настройки", "⚙", scrSettings},
-	}
+	items := u.navItems()
 	for i, it := range items {
 		y := navItemY(i)
 		r := rect{12, y, sidebarW - 12, y + 50}
@@ -330,7 +358,7 @@ func (u *UI) drawSidebar(hdc uintptr, w, h int32) {
 
 	// кнопка обратной связи в Telegram
 	{
-		tg := rect{12, navItemY(3) + 8, sidebarW - 12, navItemY(3) + 50}
+		tg := u.telegramRect()
 		hv := u.anim("nav:telegram", boolToF(u.hover == "telegram"))
 		drawGlow(hdc, (tg.left+tg.right)/2, (tg.top+tg.bottom)/2, (tg.right-tg.left)/2+12, rgb(42, 171, 238), uint8(26+46*hv))
 		fillRound(hdc, tg.left, tg.top, tg.right-tg.left, tg.bottom-tg.top, 12, mixColor(rgb(24, 40, 62), rgb(42, 171, 238), 0.25+0.55*hv))

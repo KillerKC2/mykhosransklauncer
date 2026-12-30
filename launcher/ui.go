@@ -71,6 +71,10 @@ var (
 	pSaveDC                 = gdi32.NewProc("SaveDC")
 	pRestoreDC              = gdi32.NewProc("RestoreDC")
 	pIntersectClipRect      = gdi32.NewProc("IntersectClipRect")
+	pSetWindowPos           = user32.NewProc("SetWindowPos")
+	pSetClipboardData       = user32.NewProc("SetClipboardData")
+	pEmptyClipboard         = user32.NewProc("EmptyClipboard")
+	pGlobalAlloc            = kernel32.NewProc("GlobalAlloc")
 )
 
 type rect struct{ left, top, right, bottom int32 }
@@ -139,6 +143,8 @@ const (
 	wmMouseMove     = 0x0200
 	wmMouseWheel    = 0x020A
 	wmKeyDone       = 0x8001 // WM_APP+1: завершена проверка ключа активации
+	wmAdminDone     = 0x8002 // WM_APP+2: завершена операция админ-панели
+	wmSupportDone   = 0x8003 // WM_APP+3: завершена операция поддержки
 
 	wsOverlapped  = 0x00000000
 	wsCaption     = 0x00C00000
@@ -175,6 +181,8 @@ const (
 	scrSettings
 	scrMods
 	scrUpdates
+	scrAdmin
+	scrSupport
 )
 
 // Палитра нового лаунчера: тёмный графит + ржаво-красный акцент (в тон логотипу)
@@ -331,6 +339,34 @@ type UI struct {
 	keyBusy    bool
 	keyResult  *License
 	keyResErr  string
+
+	// админ-панель (админ-ключ)
+	adminMu         sync.Mutex
+	adminKeys       []adminKey
+	adminStatus     string
+	adminErr        bool
+	adminBusy       bool
+	adminInviteURL  string
+	adminExp        []rune
+	adminRoleIdx    int
+	adminScroll     float32
+	adminScrollTo   float32
+	adminDelArmed   map[string]time.Time
+	adminLastLoad   time.Time
+
+	// поддержка (чат с администратором)
+	supportMu         sync.Mutex
+	supportMsgs       []supportMsg
+	supportTickets    []supportTicket
+	supportTicket     string
+	supportNick       string
+	supportStatus     string
+	supportErr        bool
+	supportBusy       bool
+	supportInput      []rune
+	supportScroll     float32
+	supportScrollTo   float32
+	supportLastPoll   time.Time
 
 	// скин игрока
 	skinMu     sync.Mutex
@@ -604,6 +640,10 @@ func runUI(cfg *Config, eng *Engine) {
 	u.hwnd = hwnd
 	u.measure()
 	pShowWindow.Call(hwnd, swShowMaximized)
+	if u.isAdmin() {
+		u.setFullscreen()
+		u.goTo(scrAdmin)
+	}
 	pUpdateWindow.Call(hwnd)
 	pSetTimer.Call(hwnd, 1, 33, 0)
 	if strings.TrimSpace(cfg.Repo) != "" {
@@ -667,6 +707,38 @@ func ctrlPressed() bool {
 	return int16(r) < 0
 }
 
+func setClipboardText(text string) bool {
+	if text == "" {
+		return false
+	}
+	if r, _, _ := pOpenClipboard.Call(0); r == 0 {
+		return false
+	}
+	defer pCloseClipboard.Call()
+	pEmptyClipboard.Call()
+	u16, err := syscall.UTF16FromString(text)
+	if err != nil {
+		return false
+	}
+	size := uintptr(len(u16) * 2)
+	h, _, _ := pGlobalAlloc.Call(0x0042, size) // GMEM_MOVEABLE | GMEM_ZEROINIT
+	if h == 0 {
+		return false
+	}
+	ptr, _, _ := pGlobalLock.Call(h)
+	if ptr == 0 {
+		return false
+	}
+	for i, v := range u16 {
+		*(*uint16)(unsafe.Pointer(ptr + uintptr(i)*2)) = v
+	}
+	pGlobalUnlock.Call(h)
+	if r, _, _ := pSetClipboardData.Call(cfUnicode, h); r == 0 {
+		return false
+	}
+	return true
+}
+
 func clipboardText() string {
 	if r, _, _ := pOpenClipboard.Call(0); r == 0 {
 		return ""
@@ -724,6 +796,9 @@ func wndProc(hwnd uintptr, message uintptr, wParam, lParam uintptr) uintptr {
 		u.applyKeyResult()
 		pInvalidateRect.Call(hwnd, 0, 0)
 		return 0
+	case wmAdminDone, wmSupportDone:
+		pInvalidateRect.Call(hwnd, 0, 0)
+		return 0
 	case wmMouseMove:
 		u.mouseX = int32(int16(lParam & 0xFFFF))
 		u.mouseY = int32(int16((lParam >> 16) & 0xFFFF))
@@ -755,6 +830,14 @@ func wndProc(hwnd uintptr, message uintptr, wParam, lParam uintptr) uintptr {
 			delta := int16((wParam >> 16) & 0xFFFF)
 			u.chScrollTarget -= float32(delta) / 120 * 80
 			u.clampUpdatesScroll()
+		} else if u.screen == scrAdmin {
+			delta := int16((wParam >> 16) & 0xFFFF)
+			u.adminScrollTo -= float32(delta) / 120 * 90
+			u.clampAdminScroll()
+		} else if u.screen == scrSupport {
+			delta := int16((wParam >> 16) & 0xFFFF)
+			u.supportScrollTo -= float32(delta) / 120 * 70
+			u.clampSupportScroll()
 		}
 		return 0
 	case wmKeyDown:
@@ -764,6 +847,10 @@ func wndProc(hwnd uintptr, message uintptr, wParam, lParam uintptr) uintptr {
 				u.pasteKey()
 			case u.screen == scrMods:
 				u.pasteCatalogQuery()
+			case u.screen == scrSupport && u.focus == "support":
+				u.pasteSupportInput()
+			case u.focus == "admexp":
+				u.pasteAdminExp()
 			case u.focus == "repo":
 				u.pasteRepo()
 			}
@@ -776,6 +863,10 @@ func wndProc(hwnd uintptr, message uintptr, wParam, lParam uintptr) uintptr {
 				u.doActivate()
 			case u.screen == scrMods:
 				u.startCatalogSearch()
+			case u.screen == scrAdmin && u.focus == "admexp":
+				u.adminCreateKey()
+			case u.screen == scrSupport:
+				u.sendSupportCurrent()
 			case u.screen == scrSettings && u.focus == "repo":
 				u.applyRepoAndCheck()
 			}
@@ -807,6 +898,26 @@ func wndProc(hwnd uintptr, message uintptr, wParam, lParam uintptr) uintptr {
 				}
 			} else if len(u.catSearch) < 300 && (ch == ' ' || (ch >= 33 && ch <= 126) || (ch >= 0x0400 && ch <= 0x04FF)) {
 				u.catSearch = append(u.catSearch, ch)
+			}
+		case scrAdmin:
+			if u.focus == "admexp" {
+				if ch == vkBack {
+					if len(u.adminExp) > 0 {
+						u.adminExp = u.adminExp[:len(u.adminExp)-1]
+					}
+				} else if len(u.adminExp) < 40 && ch > 32 && ch <= 126 {
+					u.adminExp = append(u.adminExp, ch)
+				}
+			}
+		case scrSupport:
+			if u.focus == "support" {
+				if ch == vkBack {
+					if len(u.supportInput) > 0 {
+						u.supportInput = u.supportInput[:len(u.supportInput)-1]
+					}
+				} else if len(u.supportInput) < 1000 && (ch >= 32 && ch <= 126 || ch >= 0x0400 && ch <= 0x04FF || ch == '№' || ch == '«' || ch == '»' || ch == '—' || ch == '…') {
+					u.supportInput = append(u.supportInput, ch)
+				}
 			}
 		default:
 			if u.focus == "nick" {
@@ -863,13 +974,18 @@ func (u *UI) onTimer(hwnd uintptr) {
 			u.trans = 1
 		}
 	}
-	// плавная прокрутка каталога и вкладки «Обновления»
-	if u.screen == scrMods || u.screen == scrUpdates {
+	// плавная прокрутка каталога, обновлений, админ-панели и поддержки
+	if u.screen == scrMods || u.screen == scrUpdates || u.screen == scrAdmin || u.screen == scrSupport {
 		var cur, tgt *float32
-		if u.screen == scrMods {
+		switch u.screen {
+		case scrMods:
 			cur, tgt = &u.scroll, &u.scrollTarget
-		} else {
+		case scrUpdates:
 			cur, tgt = &u.chScroll, &u.chScrollTarget
+		case scrAdmin:
+			cur, tgt = &u.adminScroll, &u.adminScrollTo
+		default:
+			cur, tgt = &u.supportScroll, &u.supportScrollTo
 		}
 		if math.Abs(float64(*tgt-*cur)) > 0.5 {
 			k := 1 - float32(math.Exp(-float64(dt)*14))
@@ -878,11 +994,15 @@ func (u *UI) onTimer(hwnd uintptr) {
 			*cur = *tgt
 		}
 	}
+	if u.screen == scrSupport {
+		u.maybePollSupport()
+	}
 	u.tick++
 	// Перерисовываем каждый тик только когда что-то движется; в покое — реже,
 	// чтобы не грузить процессор и не подтормаживать.
 	active := u.trans < 1 || u.hover != u.lastHover || u.animTick >= u.tick-1 ||
-		u.scroll != u.scrollTarget || u.chScroll != u.chScrollTarget || u.focus != "" || u.busyNow()
+		u.scroll != u.scrollTarget || u.chScroll != u.chScrollTarget || u.focus != "" || u.busyNow() ||
+		u.adminScroll != u.adminScrollTo || u.supportScroll != u.supportScrollTo
 	if active || u.tick%5 == 0 {
 		pInvalidateRect.Call(hwnd, 0, 0)
 	}
@@ -914,7 +1034,19 @@ func (u *UI) busyNow() bool {
 	u.keyMu.Lock()
 	kb := u.keyBusy
 	u.keyMu.Unlock()
-	return kb
+	if kb {
+		return true
+	}
+	u.adminMu.Lock()
+	ab := u.adminBusy
+	u.adminMu.Unlock()
+	if ab {
+		return true
+	}
+	u.supportMu.Lock()
+	sb := u.supportBusy
+	u.supportMu.Unlock()
+	return sb
 }
 
 func (u *UI) goTo(screen int) {
@@ -932,6 +1064,14 @@ func (u *UI) goTo(screen int) {
 		u.chScroll = 0
 		u.chScrollTarget = 0
 		u.startUpdatesFetch(false)
+	}
+	if screen == scrAdmin {
+		u.adminScroll, u.adminScrollTo = 0, 0
+		u.startAdminLoad()
+	}
+	if screen == scrSupport {
+		u.supportScroll, u.supportScrollTo = 0, 0
+		u.enterSupport()
 	}
 	u.buildZones()
 }
@@ -960,6 +1100,12 @@ func (u *UI) onClick(z zone) {
 	case "navUpdates":
 		u.saveSettings()
 		u.goTo(scrUpdates)
+	case "navAdmin":
+		u.saveSettings()
+		u.goTo(scrAdmin)
+	case "navSupport":
+		u.saveSettings()
+		u.goTo(scrSupport)
 	case "updRefresh":
 		u.startUpdatesFetch(true)
 	case "licensePill":
@@ -1010,6 +1156,12 @@ func (u *UI) onClick(z zone) {
 	case "catSrcCf":
 		u.setCatalogSource(sourceCurseForge)
 	default:
+		if u.handleAdminZone(z.id) {
+			return
+		}
+		if u.handleSupportZone(z.id) {
+			return
+		}
 		if strings.HasPrefix(z.id, "mod:") {
 			if idx, err := strconv.Atoi(strings.TrimPrefix(z.id, "mod:")); err == nil {
 				u.catalogInstall(idx)
@@ -1133,6 +1285,11 @@ func (u *UI) applyKeyResult() {
 	u.keyMsg = ""
 	u.keyInput = nil
 	u.keyMsgErr = false
+	if u.isAdmin() {
+		u.setFullscreen()
+		u.goTo(scrAdmin)
+		return
+	}
 	u.goTo(scrMain)
 }
 

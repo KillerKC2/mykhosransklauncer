@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const launcherVersion = "2.3.7"
+const launcherVersion = "2.4.0"
 
 func main() {
 	// Режим самообновления: новый exe ждёт выхода старого, подменяет его и запускает заново.
