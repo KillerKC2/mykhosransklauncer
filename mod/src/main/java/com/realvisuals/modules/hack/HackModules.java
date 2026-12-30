@@ -28,15 +28,48 @@ public final class HackModules {
         private final SliderSetting range = addSlider("range", "Радиус", 4.2, 2.0, 6.0, 0.1);
         private final BooleanSetting playersOnly = addBoolean("players", "Только игроки", false);
         private final BooleanSetting rotate = addBoolean("rotate", "Поворот камеры", true);
+        private final SliderSetting turnSpeed = addSlider("turnSpeed", "Скорость поворота", 6.0, 1.0, 30.0, 0.5, " °/т");
+        private final SliderSetting smooth = addSlider("smooth", "Плавность", 65.0, 0.0, 100.0, 5.0, "%");
+        private final SliderSetting aimHeight = addSlider("aimHeight", "Высота прицела", 0.6, 0.2, 0.9, 0.05);
+        private final SliderSetting jitter = addSlider("jitter", "Микродрожание", 0.35, 0.0, 2.0, 0.05, "°");
+        private final SliderSetting aimTolerance = addSlider("aimTolerance", "Допуск наведения", 8.0, 2.0, 30.0, 1.0, "°");
+        private final SliderSetting attackDelay = addSlider("attackDelay", "Случайная пауза", 1.0, 0.0, 6.0, 1.0, " т");
+        private int attackDelayTicks = 0;
 
         public KillAura() {
-            super("killaura", "KillAura", "Автоматически бьёт ближайших врагов в радиусе", Category.HACK);
+            super("killaura", "KillAura", "Плавно наводится и бьёт ближайших врагов в радиусе", Category.HACK);
+        }
+
+        @Override
+        public void onEnable() {
+            attackDelayTicks = 0;
+        }
+
+        @Override
+        public void onDisable() {
+            attackDelayTicks = 0;
+        }
+
+        private static float wrapDeg(float deg) {
+            deg %= 360f;
+            if (deg >= 180f) deg -= 360f;
+            if (deg < -180f) deg += 360f;
+            return deg;
+        }
+
+        private static float clampAbs(float value, float maxAbs) {
+            return Math.max(-maxAbs, Math.min(maxAbs, value));
+        }
+
+        private static float clampPitch(float pitch) {
+            return Math.max(-90f, Math.min(90f, pitch));
         }
 
         @Override
         public void onTick(MinecraftClient mc) {
             if (mc.player == null || mc.world == null || mc.interactionManager == null || mc.currentScreen != null) return;
-            if (mc.player.getAttackCooldownProgress(0.0f) < 0.9f) return;
+            if (attackDelayTicks > 0) attackDelayTicks--;
+
             double r = range.value();
             double best = r * r;
             LivingEntity target = null;
@@ -52,14 +85,45 @@ public final class HackModules {
                 }
             }
             if (target == null) return;
+
+            double aimError = 0.0;
             if (rotate.value()) {
-                Vec3d d = new Vec3d(target.getX(), target.getY() + target.getHeight() * 0.6, target.getZ()).subtract(mc.player.getEyePos());
+                Vec3d d = new Vec3d(target.getX(), target.getY() + target.getHeight() * aimHeight.value(), target.getZ())
+                        .subtract(mc.player.getEyePos());
                 double horiz = Math.sqrt(d.x * d.x + d.z * d.z);
-                mc.player.setYaw((float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0));
-                mc.player.setPitch((float) (-Math.toDegrees(Math.atan2(d.y, horiz))));
+                float targetYaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0);
+                float targetPitch = (float) (-Math.toDegrees(Math.atan2(d.y, Math.max(horiz, 0.0001))));
+
+                double j = jitter.value();
+                if (j > 0.001) {
+                    targetYaw += (float) ((Math.random() - 0.5) * 2.0 * j);
+                    targetPitch += (float) ((Math.random() - 0.5) * 1.4 * j);
+                }
+                targetPitch = clampPitch(targetPitch);
+
+                float curYaw = mc.player.getYaw();
+                float curPitch = mc.player.getPitch();
+                float deltaYaw = wrapDeg(targetYaw - curYaw);
+                float deltaPitch = targetPitch - curPitch;
+                aimError = Math.max(Math.abs(deltaYaw), Math.abs(deltaPitch));
+
+                float smoothPercent = smooth.value().floatValue() / 100.0f;
+                float maxStep = turnSpeed.value().floatValue() * (1.0f - 0.55f * smoothPercent);
+                float ease = 0.06f + (1.0f - smoothPercent) * 0.49f;
+                float stepYaw = clampAbs(deltaYaw * ease, maxStep);
+                float stepPitch = clampAbs(deltaPitch * ease, maxStep);
+                mc.player.setYaw(curYaw + stepYaw);
+                mc.player.setPitch(clampPitch(curPitch + stepPitch));
             }
+
+            if (attackDelayTicks > 0) return;
+            if (mc.player.getAttackCooldownProgress(0.0f) < 0.9f) return;
+            if (rotate.value() && aimError > aimTolerance.value()) return;
+
             mc.interactionManager.attackEntity(mc.player, target);
             mc.player.swingHand(Hand.MAIN_HAND);
+            int maxDelay = (int) Math.round(attackDelay.value());
+            attackDelayTicks = maxDelay > 0 ? (int) (Math.random() * (maxDelay + 1)) : 0;
         }
     }
 

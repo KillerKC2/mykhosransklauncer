@@ -127,7 +127,7 @@ public final class SkinManager {
                 HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
                 c.setConnectTimeout(5000);
                 c.setReadTimeout(8000);
-                c.setRequestProperty("User-Agent", "MukhosranskClient/2.3.5");
+                c.setRequestProperty("User-Agent", "MukhosranskClient/2.3.7");
                 if (c.getResponseCode() == 200) {
                     String body = new String(c.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
                     JsonObject o = JsonParser.parseString(body).getAsJsonObject();
@@ -272,7 +272,7 @@ public final class SkinManager {
         c.setConnectTimeout(10000);
         c.setReadTimeout(20000);
         c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "MukhosranskClient/2.3.5");
+        c.setRequestProperty("User-Agent", "MukhosranskClient/2.3.7");
         int code = c.getResponseCode();
         if (code < 200 || code >= 300) {
             c.disconnect();
