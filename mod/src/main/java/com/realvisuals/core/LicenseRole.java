@@ -11,13 +11,15 @@ import java.util.Locale;
  * player    — обычный игрок: только базовые функции клиента, без консоли, разработки и чит-режима;
  * developer — инструменты разработчика (админ-режим, браузер, Python, прокси и т.д.) + консоль;
  * cheat     — чит-режим (категория HACK, HackFx, ИИ) + консоль;
- * tester    — всё сразу (разработка + чит-режим + консоль).
+ * tester    — всё сразу (разработка + чит-режим + консоль);
+ * admin     — всё сразу (админ-ключ: разработка + чит-режим + консоль).
  */
 public final class LicenseRole {
     public static final String PLAYER = "player";
     public static final String DEVELOPER = "developer";
     public static final String CHEAT = "cheat";
     public static final String TESTER = "tester";
+    public static final String ADMIN = "admin";
 
     private static final String ROLE = normalize(System.getProperty("mukhosransk.role", "player"));
 
@@ -27,6 +29,8 @@ public final class LicenseRole {
     public static String normalize(String raw) {
         String s = raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
         switch (s) {
+            case "admin", "админ", "админ-ключ", "admin-key":
+                return ADMIN;
             case "developer", "dev", "разработчик":
                 return DEVELOPER;
             case "cheat", "чит", "чит-ключ":
@@ -42,19 +46,23 @@ public final class LicenseRole {
         return ROLE;
     }
 
+    public static boolean isAdmin() {
+        return ADMIN.equals(ROLE);
+    }
+
     public static boolean isDeveloper() {
-        return DEVELOPER.equals(ROLE) || TESTER.equals(ROLE);
+        return DEVELOPER.equals(ROLE) || TESTER.equals(ROLE) || ADMIN.equals(ROLE);
     }
 
     public static boolean isCheat() {
-        return CHEAT.equals(ROLE) || TESTER.equals(ROLE);
+        return CHEAT.equals(ROLE) || TESTER.equals(ROLE) || ADMIN.equals(ROLE);
     }
 
     public static boolean isTester() {
-        return TESTER.equals(ROLE);
+        return TESTER.equals(ROLE) || ADMIN.equals(ROLE);
     }
 
-    /** Консоль в меню доступна только разработчику, чит-ключу и тестеру; игроку — нет. */
+    /** Консоль в меню доступна разработчику, чит-ключу, тестеру и админу; игроку — нет. */
     public static boolean canUseConsole() {
         return isDeveloper() || isCheat();
     }
@@ -67,6 +75,8 @@ public final class LicenseRole {
                 return "Чит-ключ";
             case TESTER:
                 return "Тестер";
+            case ADMIN:
+                return "Админ";
             default:
                 return "Игрок";
         }

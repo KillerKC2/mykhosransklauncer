@@ -27,7 +27,7 @@ const (
 	appName    = "Mukhosransk Launcher"
 	appNameCyr = "Мухосранск лаунчер"
 	appDirName = "Mukhosransk Launcher"
-	appVer     = "2.4.0"
+	appVer     = "2.4.1"
 )
 
 var (
